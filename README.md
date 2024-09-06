@@ -21,6 +21,41 @@
   - The game engine should be runnable in most any javascript env.
   - This may be useful if you want to leverage existing AI tools that don't run in the browser.
 
+### Example Setup Steps for MacOS
+
+General system setup ...
+
+```
+# Install nodenv to manage NodeJS versions.
+brew install nodenv
+
+# Install a recent version of NodeJS.
+nodenv install 20.15.0
+```
+
+Project setup ...
+
+```
+# Install npm packages.
+npm install
+```
+
+Project build and run ...
+
+```
+# (optional) Run typescript checks.
+npm run types
+
+# (optional) Run lint checks.
+npm run lint
+
+# Install npm packages.
+npm run build
+
+# Load app in browser.
+open out/app.html
+```
+
 # Architecure
 
 ### The Racing Game
