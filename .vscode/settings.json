@@ -1,0 +1,8 @@
+{
+  "files.associations": {
+    "*.driftai": "json",
+    "*.driftmap": "json",
+    "*.driftrec": "json",
+    "*.driftsetup": "json"
+  }
+}
