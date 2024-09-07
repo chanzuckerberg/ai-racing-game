@@ -40,7 +40,7 @@ Project setup ...
 npm install
 ```
 
-Project build and run ...
+Project build and run (or use vscode) ...
 
 ```
 # (optional) Run typescript checks.
@@ -49,10 +49,10 @@ npm run types
 # (optional) Run lint checks.
 npm run lint
 
-# Install npm packages.
+# Build the app.
 npm run build
 
-# Load app in browser.
+# Load the app in your default browser.
 open out/app.html
 ```
 
