@@ -34,43 +34,85 @@ export type Config = {
 export const directedAiPlayers = [
   createAiPlayerModule({
     viewDistances: {front: 1, back: 0, side: 1},
-    frequency: 3,
+    frequency: 4,
     autoFlip: false,
     cull: false,
   }),
   createAiPlayerModule({
     viewDistances: {front: 1, back: 0, side: 1},
-    frequency: 3,
+    frequency: 1,
     autoFlip: false,
-    cull: true,
+    cull: false,
   }),
   createAiPlayerModule({
-    viewDistances: {front: 2, back: 0, side: 1},
-    frequency: 3,
+    viewDistances: {front: 1, back: 0, side: 1},
+    frequency: 4,
     autoFlip: false,
     cull: true,
   }),
   createAiPlayerModule({
     viewDistances: {front: 1, back: 0, side: 1},
-    frequency: 3,
+    frequency: 1,
+    autoFlip: false,
+    cull: true,
+  }),
+  createAiPlayerModule({
+    viewDistances: {front: 2, back: 0, side: 1},
+    frequency: 4,
+    autoFlip: false,
+    cull: true,
+  }),
+  createAiPlayerModule({
+    viewDistances: {front: 2, back: 0, side: 1},
+    frequency: 1,
+    autoFlip: false,
+    cull: true,
+  }),
+  createAiPlayerModule({
+    viewDistances: {front: 1, back: 0, side: 1},
+    frequency: 4,
     autoFlip: true,
     cull: false,
   }),
   createAiPlayerModule({
     viewDistances: {front: 1, back: 0, side: 1},
-    frequency: 3,
+    frequency: 1,
+    autoFlip: true,
+    cull: false,
+  }),
+  createAiPlayerModule({
+    viewDistances: {front: 1, back: 0, side: 1},
+    frequency: 4,
+    autoFlip: true,
+    cull: true,
+  }),
+  createAiPlayerModule({
+    viewDistances: {front: 1, back: 0, side: 1},
+    frequency: 1,
     autoFlip: true,
     cull: true,
   }),
   createAiPlayerModule({
     viewDistances: {front: 2, back: 0, side: 1},
-    frequency: 3,
+    frequency: 4,
+    autoFlip: true,
+    cull: true,
+  }),
+  createAiPlayerModule({
+    viewDistances: {front: 2, back: 0, side: 1},
+    frequency: 1,
     autoFlip: true,
     cull: true,
   }),
   createAiPlayerModule({
     viewDistances: {front: 2, back: 1, side: 1},
-    frequency: 3,
+    frequency: 4,
+    autoFlip: true,
+    cull: true,
+  }),
+  createAiPlayerModule({
+    viewDistances: {front: 2, back: 1, side: 1},
+    frequency: 1,
     autoFlip: true,
     cull: true,
   }),
@@ -127,7 +169,7 @@ export class DirectedAiPlayer implements AiPlayer {
       this.ticksUntilUpdate--;
       return this.lastButtonStates;
     }
-    this.ticksUntilUpdate = this.frequency;
+    this.ticksUntilUpdate = this.frequency - 1;
     const {aiInputs, flip} = this.gameStateToAiInput(tickOutcome, gameMap);
     const aiOutputs = await aiModel.apply(aiInputs);
     const adjustedAiOutputs = flip
