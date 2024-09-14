@@ -101,6 +101,10 @@ td {
   display: none !important;
 }
 
+.bg_none {
+  background: none;
+}
+
 .contents {
   display: contents;
 }

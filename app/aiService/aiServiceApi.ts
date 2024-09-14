@@ -169,7 +169,13 @@ export interface AiService {
    * Changes to this calculation can have a big impact on the
    * training process.
    */
-  calculateFitness(tickOutcome: GameTickOutcome): number;
+  calculateFitnessFromGameState(tickOutcome: GameTickOutcome): number;
+
+  /**
+   * Calculate and return the fitness of a single models on a single
+   * maps. Does not change the fitness currently set on the model.
+   */
+  calculateFitness(modelId: string, gameMap: GameMap): Promise<number>;
 
   /**
    * Calculate and set the fitness of all models in the population
