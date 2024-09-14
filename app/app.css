@@ -255,6 +255,38 @@ td {
   left: -2px;
 }
 
+.player_crash .player_part1 {
+  border-color: transparent transparent #866 transparent;
+}
+
+.player_crash .player_part2 {
+  border-color: transparent transparent #988 transparent;
+}
+
+.player::after {
+  content: '';
+  visibility: hidden;
+  position: absolute;
+  height: 12px;
+  width: 12px;
+  top: -6px;
+  left: -6px;
+  border-radius: 50%;
+  background-color: #fb0;
+}
+
+.player_crash::after {
+  visibility: visible;
+  height: 48px;
+  width: 48px;
+  top: -24px;
+  left: -24px;
+  background-color: #a43;
+  opacity: 0;
+  transition: 0.3s ease-out, background-color 0.3s linear,
+    opacity 0.15s ease-in 0.15s;
+}
+
 .map_overlay {
   position: absolute;
   pointer-events: none;

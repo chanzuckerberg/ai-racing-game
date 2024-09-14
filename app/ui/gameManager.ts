@@ -195,6 +195,7 @@ export class GameManager {
   activatePlayback() {
     if (this.playbackState && this.playbackState.timeoutId == null) {
       this.stopGameLoop();
+      this.gameEngine?.clearPlayerUi();
       this.playNextFrame();
     }
   }
