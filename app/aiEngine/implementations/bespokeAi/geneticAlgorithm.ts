@@ -45,6 +45,10 @@ export type GeneticConfig = {
    */
   numChildren: number;
   /**
+   * The number of models to create in the initial population.
+   */
+  numInitialModels: number | null;
+  /**
    * The chance a child model will be scrubbed of unused nodes and
    * connections. Keeping these around for some time allows them to
    * come back into use later as the result of mutations.
@@ -113,7 +117,8 @@ export const DEFAULT_GENETIC_CONFIG = {
   hiddenLayers: 5,
   numSpecies: 20,
   survivorsPerSpecies: 2,
-  numChildren: 2,
+  numChildren: 5,
+  numInitialModels: null,
   scrubRate: 0.05,
   addNodeRate: 0.1,
   addConnectionRate: 0.2,
@@ -121,10 +126,10 @@ export const DEFAULT_GENETIC_CONFIG = {
   mutateBiasRate: 0.1,
   mutateWeightFactor: 4,
   mutateBiasFactor: 4,
-  targetNodeCnt: 40,
-  targetConnectionCnt: 60,
+  targetNodeCnt: 60,
+  targetConnectionCnt: 80,
   stagnantAge: 20,
-  newBloodPerGen: 8,
+  newBloodPerGen: 1,
   baseHeat: 1,
 } as const;
 
@@ -182,9 +187,12 @@ export class BespokeAiEngine implements BaseAiEngine<BespokeModel> {
       Pick<GeneticConfig, 'inputSize' | 'outputSize'>,
   ) {
     this.config = {...DEFAULT_GENETIC_CONFIG, ...config};
-    const populationSize =
-      this.config.numSpecies * this.config.survivorsPerSpecies;
-    this.population = this.generatePopulation(populationSize);
+    this.population = this.generatePopulation(
+      this.config.numInitialModels ??
+        this.config.numSpecies *
+          this.config.survivorsPerSpecies *
+          (this.config.numChildren + 1),
+    );
   }
 
   getIteration() {
