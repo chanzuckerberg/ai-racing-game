@@ -142,7 +142,7 @@ td {
 
 #modal {
   display: none;
-  position: absolute;
+  position: fixed;
   background: rgba(63, 63, 63, 0.3);
   top: 0;
   bottom: 0;
@@ -154,10 +154,22 @@ td {
   display: block;
 }
 
+.modal_constraint {
+  position: absolute;
+  top: 5%;
+  left: 5%;
+  right: 5%;
+  height: 85%;
+}
+
 .dialog {
   background: #111;
   border: 1px solid #444;
-  margin: 9rem auto 2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  max-height: 100%;
+  margin: auto;
   padding: 1rem;
   text-align: center;
   width: fit-content;
@@ -166,7 +178,7 @@ td {
 }
 
 .dialog_content {
-  padding-bottom: 1rem;
+  overflow: auto;
 }
 
 .dialog_buttons {
