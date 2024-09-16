@@ -5,6 +5,7 @@ import {CELL_SIZE} from './gameMap';
 
 export class PlayerObject {
   playerElem: HTMLElement | undefined;
+  public crashed = false;
 
   constructor(
     public position: Vec2d,
@@ -14,9 +15,16 @@ export class PlayerObject {
 
   renderUi(mapElem: HTMLElement) {
     if (!this.playerElem) {
-      this.playerElem = createElem(mapElem, 'div', '', {cls: ['player']});
+      this.playerElem = createElem(mapElem, 'div', '', {
+        cls: ['player', this.crashed ? 'player_crash' : ''],
+      });
       createElem(this.playerElem, 'div', '', {cls: ['player_part1']});
       createElem(this.playerElem, 'div', '', {cls: ['player_part2']});
+    }
+    if (this.crashed) {
+      this.playerElem.classList.add('player_crash');
+    } else {
+      this.playerElem.classList.remove('player_crash');
     }
     this.playerElem.style.transform = `
       translateX(${this.position.x * CELL_SIZE}px)

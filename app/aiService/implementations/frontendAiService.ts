@@ -134,7 +134,7 @@ class FrontendAiService implements AiService {
     return this.extractModelInfo(model);
   }
 
-  calculateFitness(tickOutcome: GameTickOutcome) {
+  calculateFitnessFromGameState(tickOutcome: GameTickOutcome) {
     const progress =
       (tickOutcome.playerDistance + 1) / (tickOutcome.totalDistance + 1);
     return (
@@ -147,6 +147,14 @@ class FrontendAiService implements AiService {
         600 *
         (tickOutcome.playerDistance / (tickOutcome.elapsedTime + 1))
     );
+  }
+
+  async calculateFitness(modelId: string, gameMap: GameMap) {
+    const model = this.findModelById(modelId);
+    if (model == null) {
+      throw new Error(`Model not found: ${modelId}`);
+    }
+    return await this.calculateFitnessOnMap(model, gameMap);
   }
 
   async calculateAllFitness() {
@@ -239,10 +247,7 @@ class FrontendAiService implements AiService {
       if (!Number.isFinite(model.getFitness())) {
         let totalFitness = 0;
         for (const gameMap of mapList) {
-          // Get the final game state after running the model on the map.
-          const tickOutcome = await this.runModel(model, gameMap);
-          const lastSuccessfulOutcome = getLastSuccessfulOutcome(tickOutcome);
-          const fitness = this.calculateFitness(lastSuccessfulOutcome);
+          const fitness = await this.calculateFitnessOnMap(model, gameMap);
           totalFitness += Math.pow(
             Math.max(0, fitness),
             1 / unevenPenaltyFactor,
@@ -253,6 +258,16 @@ class FrontendAiService implements AiService {
         );
       }
     }
+  }
+
+  private async calculateFitnessOnMap(
+    model: AiEngineTypes['model'],
+    gameMap: GameMap,
+  ) {
+    // Get the final game state after running the model on the map.
+    const tickOutcome = await this.runModel(model, gameMap);
+    const lastSuccessfulOutcome = getLastSuccessfulOutcome(tickOutcome);
+    return this.calculateFitnessFromGameState(lastSuccessfulOutcome);
   }
 
   private createAiEngine(

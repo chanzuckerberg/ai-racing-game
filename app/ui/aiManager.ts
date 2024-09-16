@@ -42,6 +42,7 @@ export class AiManager {
     rowElem: HTMLElement;
     trainWith: HTMLInputElement;
     testWith: HTMLInputElement;
+    fitnessElem: HTMLElement;
   }[] = [];
   private additionalModelIds: string[] = [];
   private modelTableElem: HTMLElement | null = null;
@@ -144,13 +145,18 @@ export class AiManager {
       'LOAD MAP',
       async (files) => {
         for (const file of files) {
-          const data = JSON.parse(await file.text());
-          const gameMap = GameMap.fromJson(data.gameMap ?? data.map ?? data);
-          this.addMapEntry(gameMap, file.name.replace(/\.driftmap$/, ''));
+          const rawData = JSON.parse(await file.text());
+          const data = assertRecord(rawData);
+          if (data.maps) {
+            this.loadMapsFromSetupJson(data);
+          } else {
+            const gameMap = GameMap.fromJson(data.gameMap ?? data.map ?? data);
+            this.addMapEntry(gameMap, file.name.replace(/\.driftmap$/, ''));
+          }
         }
       },
       {
-        accept: '.driftmap',
+        accept: '.driftmap,.driftsetup',
         multiple: true,
         tip: 'Load one or more maps to train and test AI models.',
       },
@@ -329,7 +335,9 @@ export class AiManager {
     testWith.type = 'checkbox';
     testWith.checked = true;
 
-    const mapEntry = {name, gameMap, rowElem, trainWith, testWith};
+    const fitnessElem = createElem(null, 'td', '', {cls: ['bg_none']});
+
+    const mapEntry = {name, gameMap, rowElem, trainWith, testWith, fitnessElem};
 
     const showButton = createElem(createElem(rowElem, 'td'), 'button', 'VIEW', {
       cls: ['slim_button'],
@@ -337,10 +345,12 @@ export class AiManager {
     showButton.onclick = () => {
       this.gameManager.loadGameMap(mapEntry.gameMap.toJson());
     };
+
     const nameTd = createElem(rowElem, 'td');
     const nameField = createElem(nameTd, 'input', '', {cls: ['slim_input']});
     nameField.value = name;
     nameField.onchange = () => (mapEntry.name = nameField.value);
+
     const removeTd = createElem(rowElem, 'td');
     createElem(removeTd, 'button', 'X', {
       cls: ['slim_button'],
@@ -348,6 +358,9 @@ export class AiManager {
       this.aiMapList = this.aiMapList.filter((entry) => entry !== mapEntry);
       rowElem.remove();
     };
+
+    rowElem.appendChild(fitnessElem);
+
     this.aiMapList.push(mapEntry);
     return mapEntry;
   }
@@ -439,12 +452,32 @@ export class AiManager {
 
   private addModelRow(modelInfo: ModelInfo) {
     const row = createElem(this.modelTableElem, 'tr');
-    const playTd = createElem(row, 'td');
+    const playTd = createElem(row, 'td', '', {cls: ['horiz_bar', 'compact']});
     createElem(playTd, 'button', 'PLAY', {
       cls: ['slim_button'],
       tip: 'Show this AI model playing the current map.',
     }).onclick = async () => {
       await this.playModel(modelInfo);
+    };
+
+    createElem(playTd, 'button', 'FIT', {
+      cls: ['slim_button'],
+      tip: 'Show the fitness for every individual test and training map.',
+    }).onclick = async () => {
+      for (const mapEntry of this.aiMapList) {
+        if (
+          (mapEntry.testWith.checked || mapEntry.trainWith.checked) &&
+          mapEntry.gameMap.getStartCell()
+        ) {
+          const fitness = await this.aiService.calculateFitness(
+            modelInfo.id,
+            mapEntry.gameMap,
+          );
+          mapEntry.fitnessElem.textContent = fitness.toFixed(8);
+        } else {
+          mapEntry.fitnessElem.textContent = '';
+        }
+      }
     };
 
     const saveElem = createElem(createElem(row, 'td'), 'div', '', {
@@ -563,7 +596,9 @@ export class AiManager {
     tickDataElem.appendChild(aiPlayer.renderGameState(tickOutcome, gameMap));
     // Add the real-time fitness score to the displayed data.
     const lastSuccessfulOutcome = getLastSuccessfulOutcome(tickOutcome);
-    const fitness = this.aiService.calculateFitness(lastSuccessfulOutcome);
+    const fitness = this.aiService.calculateFitnessFromGameState(
+      lastSuccessfulOutcome,
+    );
     createElem(tickDataElem, 'pre', `fit: ${fitness.toFixed(8)}`);
     return tickDataElem;
   }
@@ -592,6 +627,7 @@ export class AiManager {
   private resetTraining() {
     this.stopTraining();
     this.aiService = this.createAiService();
+    this.additionalModelIds = [];
     this.renderStatus({});
     this.trainResetButton.classList.remove('button_highlight');
   }
@@ -621,7 +657,9 @@ export class AiManager {
     // Set the map list to the ones selected for testing and update
     // the fitness scores for all models. The map list and fitness
     // will be restored to the ones for training as needed, not here.
-    this.aiService.setMapList(this.getMapListForTest());
+    this.aiService.setMapList(
+      this.getMapListForTest().filter((gameMap) => gameMap.getStartCell()),
+    );
     await this.aiService.calculateAllFitness();
     this.renderStatus({});
     this.testButton.disabled = false;
@@ -642,7 +680,12 @@ export class AiManager {
     this.setPlayerType(assertString(setup.playerType));
     this.aiMapList = [];
     this.aiMapTableElem.innerHTML = '';
-    for (const rawMapData of assertArray(setup.maps)) {
+    this.loadMapsFromSetupJson(setup);
+    this.trainResetButton.classList.add('button_highlight');
+  }
+
+  private loadMapsFromSetupJson(recordData: Record<string, unknown>) {
+    for (const rawMapData of assertArray(recordData.maps)) {
       const mapData = assertRecord(rawMapData);
       const mapEntry = this.addMapEntry(
         GameMap.fromJson(mapData.gameMap ?? mapData.map),
@@ -651,7 +694,6 @@ export class AiManager {
       mapEntry.trainWith.checked = assertBoolean(mapData.trainWith);
       mapEntry.testWith.checked = assertBoolean(mapData.testWith);
     }
-    this.trainResetButton.classList.add('button_highlight');
   }
 
   /**

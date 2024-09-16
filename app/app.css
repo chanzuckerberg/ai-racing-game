@@ -101,6 +101,10 @@ td {
   display: none !important;
 }
 
+.bg_none {
+  background: none;
+}
+
 .contents {
   display: contents;
 }
@@ -142,7 +146,7 @@ td {
 
 #modal {
   display: none;
-  position: absolute;
+  position: fixed;
   background: rgba(63, 63, 63, 0.3);
   top: 0;
   bottom: 0;
@@ -154,10 +158,22 @@ td {
   display: block;
 }
 
+.modal_constraint {
+  position: absolute;
+  top: 5%;
+  left: 5%;
+  right: 5%;
+  height: 85%;
+}
+
 .dialog {
   background: #111;
   border: 1px solid #444;
-  margin: 9rem auto 2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  max-height: 100%;
+  margin: auto;
   padding: 1rem;
   text-align: center;
   width: fit-content;
@@ -166,7 +182,7 @@ td {
 }
 
 .dialog_content {
-  padding-bottom: 1rem;
+  overflow: auto;
 }
 
 .dialog_buttons {
@@ -237,6 +253,38 @@ td {
   border-color: transparent transparent #8db transparent;
   top: -12px;
   left: -2px;
+}
+
+.player_crash .player_part1 {
+  border-color: transparent transparent #866 transparent;
+}
+
+.player_crash .player_part2 {
+  border-color: transparent transparent #988 transparent;
+}
+
+.player::after {
+  content: '';
+  visibility: hidden;
+  position: absolute;
+  height: 12px;
+  width: 12px;
+  top: -6px;
+  left: -6px;
+  border-radius: 50%;
+  background-color: #fb0;
+}
+
+.player_crash::after {
+  visibility: visible;
+  height: 48px;
+  width: 48px;
+  top: -24px;
+  left: -24px;
+  background-color: #a43;
+  opacity: 0;
+  transition: 0.3s ease-out, background-color 0.3s linear,
+    opacity 0.15s ease-in 0.15s;
 }
 
 .map_overlay {

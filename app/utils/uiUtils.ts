@@ -31,7 +31,10 @@ export function openDialog(
   };
   modalElem.innerHTML = '';
   modalElem.classList.add('modal_open');
-  const dialogElem = createElem(modalElem, 'div', '', {cls: ['dialog']});
+  const constraintElem = createElem(modalElem, 'div', '', {
+    cls: ['modal_constraint'],
+  });
+  const dialogElem = createElem(constraintElem, 'div', '', {cls: ['dialog']});
   const contentElem = createElem(dialogElem, 'div', '', {
     cls: ['dialog_content'],
   });
@@ -89,7 +92,7 @@ export function openSaveDialog(
 export function createFileLoadButton(
   parent: HTMLElement | null,
   text: string,
-  onFileLoad: (file: FileList) => void,
+  onFileLoad: (files: File[]) => void,
   options?: {accept?: string; multiple?: boolean; cls?: string[]; tip?: string},
 ) {
   const labelElem = createElem(parent, 'label', '', {
@@ -112,7 +115,7 @@ export function createFileLoadButton(
   inputElem.multiple = options?.multiple ?? false;
   inputElem.onchange = () => {
     if (inputElem.files?.length) {
-      onFileLoad(inputElem.files);
+      onFileLoad([...inputElem.files]);
     }
     inputElem.value = '';
   };

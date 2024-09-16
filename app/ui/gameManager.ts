@@ -30,6 +30,7 @@ export class GameManager {
   private playbackButton: HTMLElement;
   private pauseButton: HTMLElement;
   private gameLoop: number | undefined;
+  private rollingAverageSpeed: number | undefined;
   private playSpeed: number | undefined;
   private playbackState:
     | {
@@ -149,6 +150,7 @@ export class GameManager {
       const userInput = nullThrows(this.userInput);
       const buttonInputs = userInput.getButtonsForFrame();
       const tickOutcome = nullThrows(this.gameEngine).runGameTick(buttonInputs);
+      this.updateRollingAverageSpeed(tickOutcome.playerSpeed);
       userInput.startNewFrame();
       this.updateGameUi(this.gameEngine, tickOutcome, buttonInputs, undefined);
       this.handleGameEnd(tickOutcome);
@@ -157,6 +159,7 @@ export class GameManager {
 
   stopGameLoop() {
     this.userInput.stopListening();
+    this.rollingAverageSpeed = undefined;
     if (this.gameLoop != null) {
       clearInterval(this.gameLoop);
       this.gameLoop = undefined;
@@ -192,6 +195,7 @@ export class GameManager {
   activatePlayback() {
     if (this.playbackState && this.playbackState.timeoutId == null) {
       this.stopGameLoop();
+      this.gameEngine?.clearPlayerUi();
       this.playNextFrame();
     }
   }
@@ -243,6 +247,7 @@ export class GameManager {
     while (this.playbackState.tickIndex < endIndex) {
       buttonInputs = recording[this.playbackState.tickIndex];
       tickOutcome = gameEngine.runGameTick(buttonInputs);
+      this.updateRollingAverageSpeed(tickOutcome.playerSpeed);
       this.playbackState.tickIndex++;
     }
 
@@ -253,6 +258,15 @@ export class GameManager {
     if (tickOutcome && buttonInputs) {
       this.updateGameUi(gameEngine, tickOutcome, buttonInputs, playerType);
     }
+  }
+
+  private updateRollingAverageSpeed(speed: number) {
+    if (this.rollingAverageSpeed == null) {
+      this.rollingAverageSpeed = speed;
+    } else {
+      this.rollingAverageSpeed = this.rollingAverageSpeed * 0.85 + speed * 0.15;
+    }
+    return this.rollingAverageSpeed;
   }
 
   private setPlaybackTimeout(timeoutId: number | undefined) {
@@ -331,7 +345,11 @@ export class GameManager {
     createElem(
       this.elems.gameStatusElem,
       'div',
-      `SPEED: ${(tickOutcome.playerSpeed * 10000).toFixed(0)}`,
+      `SPEED: ${
+        this.rollingAverageSpeed == null
+          ? '??'
+          : (this.rollingAverageSpeed * 10000).toFixed(0)
+      }`,
     );
     createElem(
       this.elems.gameStatusElem,

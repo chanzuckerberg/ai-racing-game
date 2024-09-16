@@ -157,6 +157,7 @@ export class GameEngine {
     });
     const gameStatus =
       playerCell == null ? 'crashed' : CELL_TO_GAME_STATUS[playerCell.content];
+    this.player.crashed = gameStatus === 'crashed';
 
     const totalDistance = nullThrows(this.gameMap.getStartCell()).goalDistance;
     const playerDistance =
