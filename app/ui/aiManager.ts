@@ -462,13 +462,10 @@ export class AiManager {
 
     createElem(playTd, 'button', 'FIT', {
       cls: ['slim_button'],
-      tip: 'Show the fitness for every individual test and training map.',
+      tip: "Show this model's fitness for every individual map.",
     }).onclick = async () => {
       for (const mapEntry of this.aiMapList) {
-        if (
-          (mapEntry.testWith.checked || mapEntry.trainWith.checked) &&
-          mapEntry.gameMap.getStartCell()
-        ) {
+        if (mapEntry.gameMap.getStartCell()) {
           const fitness = await this.aiService.calculateFitness(
             modelInfo.id,
             mapEntry.gameMap,
