@@ -97,6 +97,7 @@ export class GameEngine {
     }
     const previousSpeed = vectorLength(this.player.velocity);
     const previousAngleRad = degreesToRadians(this.player.angle);
+    const previousPosition = {...this.player.position};
 
     // Calculate physics
     if (this.playerStarted) {
@@ -163,7 +164,8 @@ export class GameEngine {
       nullThrows(
         this.gameMap.getCell(
           floorCoord(
-            this.player.position, //gameStatus === 'crashed' ? previousPosition : this.player.position,
+            // this.player.position, //
+            gameStatus === 'crashed' ? previousPosition : this.player.position,
           ),
         ),
       ).goalDistance;

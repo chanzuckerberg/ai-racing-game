@@ -94,7 +94,7 @@ export class GameManager {
       async (files) => {
         const data = JSON.parse(await files[0].text());
         this.loadGameMap(data.gameMap ?? data.map);
-        await this.playRecording(data.recording, this.gameMap, data.playerType);
+        this.playRecording(data.recording, this.gameMap, data.playerType);
       },
       {accept: '.driftrec'},
     );

@@ -18,5 +18,6 @@ window.onload = () => {
     tickDataElem,
   });
   const aiElem = nullThrows(document.getElementById('ai'));
-  new AiManager(gameManager, {aiElem, mapElem});
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  (globalThis as { [key: string]: any }).aiManager = new AiManager(gameManager, {aiElem, mapElem});
 };
