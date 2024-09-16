@@ -1,4 +1,4 @@
-import {JsonObject, sleep} from '../../utils/miscUtils';
+import {JsonObject, sleep, test} from '../../utils/miscUtils';
 import {GameMap} from '../../game/gameMap';
 import {
   ButtonStates,
@@ -11,10 +11,11 @@ import {
   AiEngineTypes,
 } from '../../aiEngine/implementations/bespokeAiEngine';
 import {directedAiPlayers} from '../../aiPlayer/implementations/directedAiPlayer';
+import {testAiPlayers} from '../../aiPlayer/implementations/testAiPlayer';
 import {AiService, AiServiceApi} from '../aiServiceApi';
 import {AiPlayerApi} from '../../aiPlayer/aiPlayerApi';
 
-const aiPlayers = [...directedAiPlayers];
+const aiPlayers = [...testAiPlayers];
 const {defaultConfig, engineMetricKeys, modelMetricKeys} = aiEngineModule;
 
 export const aiServiceModule: AiServiceApi = {
