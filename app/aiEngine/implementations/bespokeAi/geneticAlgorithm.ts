@@ -79,15 +79,15 @@ export type GeneticConfig = {
    */
   mutateBiasFactor: number;
   /**
-   * The target number of nodes in a model. This is used to adjust the
-   * mutation rate for removing nodes.
+   * The target number of hidden layer nodes in a model. This is used
+   * to adjust the mutation rate for removing nodes.
    */
-  targetNodeCnt: number;
+  targetNodeCnt: number | null;
   /**
    * The target number of connections in a model. This is used to
    * adjust the mutation rate for removing connections.
    */
-  targetConnectionCnt: number;
+  targetConnectionCnt: number | null;
   /**
    * The number of generations a species can be stagnant before it is
    * considered for removal. Higher ranked species get a multiplier on
@@ -126,8 +126,8 @@ export const DEFAULT_GENETIC_CONFIG = {
   mutateBiasRate: 0.1,
   mutateWeightFactor: 4,
   mutateBiasFactor: 4,
-  targetNodeCnt: 60,
-  targetConnectionCnt: 80,
+  targetNodeCnt: null,
+  targetConnectionCnt: null,
   stagnantAge: 20,
   newBloodPerGen: 1,
   baseHeat: 1,
@@ -415,11 +415,14 @@ export class BespokeAiEngine implements BaseAiEngine<BespokeModel> {
     // Adjust the rate of removing nodes and connections so that the
     // mutation tends to move the network towards the target size.
     const removeNodeRateAdjust =
-      (model.getNodeCount() - model.inputSize - model.outputSize) /
-      this.config.targetNodeCnt;
+      this.config.targetNodeCnt == null
+        ? 1
+        : (model.getNodeCount() - model.inputSize - model.outputSize) /
+          this.config.targetNodeCnt;
     const removeConnectionRateAdjust =
-      (model.getConnectionCount() - model.outputSize) /
-      this.config.targetConnectionCnt;
+      this.config.targetConnectionCnt == null
+        ? 1
+        : model.getConnectionCount() / this.config.targetConnectionCnt;
 
     // Use randomInteger() to determine how many nodes and connections
     // to add and remove. The average value returned from randomInteger()
