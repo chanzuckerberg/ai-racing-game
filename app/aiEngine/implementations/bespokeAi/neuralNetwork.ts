@@ -26,8 +26,22 @@ export type BespokeNeuralNetworkConfig = {
   outputSize: number;
   /** The maximum number of hidden layers. */
   hiddenLayers: number;
-  allNodes?: (Node | null)[];
-};
+} & (
+  | {
+      // `allNodes` is mutually exclusive with `layerSizes` and `connectLayers`.
+      // TODO: Also make `inputSize` and `outputSize` mutually exclusive with `allNodes`?
+      allNodes: (Node | null)[];
+      hiddenLayerSizes?: undefined;
+      connectionDensity?: undefined;
+    }
+  | {
+      allNodes?: undefined;
+      /** The initial size of each hidden layer. */
+      hiddenLayerSizes: number[] | null;
+      /** The rough initial portion of connections filled. */
+      connectionDensity: number;
+    }
+);
 
 export class BespokeNeuralNetwork {
   readonly inputSize: number;
@@ -47,40 +61,9 @@ export class BespokeNeuralNetwork {
     this.lastLayer = hiddenLayers + 1;
     if (allNodes != null) {
       // If allNodes is provided, make a deep copy of it.
-      this.allNodes = allNodes.map(
-        (node) =>
-          node && {
-            ...node,
-            incoming: node.incoming.map((connection) => ({...connection})),
-          },
-      );
-      this.outputNodes = this.allNodes.filter(
-        ((node) => node?.layer === this.lastLayer) as (
-          node: Node | null,
-        ) => node is Node,
-      );
+      [this.allNodes, this.outputNodes] = this.initializeFromAllNodes(allNodes);
     } else {
-      // Input nodes are first in the list of all nodes, then output
-      // nodes, then hidden nodes.
-      //
-      // IMPORTANT: Some of the code depends on this order.
-      const inputNodes = Array.from({length: inputSize}, (_, index) => ({
-        nodeId: index,
-        layer: 0,
-        bias: 0,
-        incoming: [],
-      }));
-      this.outputNodes = Array.from({length: outputSize}, (_, index) => ({
-        nodeId: index + inputSize,
-        layer: this.lastLayer,
-        bias: 0,
-        incoming: Array.from({length: inputSize}, (_, fromIndex) => ({
-          fromId: fromIndex,
-          toId: index + inputSize,
-          weight: this.getInitialWeight(),
-        })),
-      }));
-      this.allNodes = [...inputNodes, ...this.outputNodes];
+      [this.allNodes, this.outputNodes] = this.initializeFromLayerSizes(input);
     }
     this.nodeCount = this.allNodes.reduce(
       (acc, node) => acc + (node != null ? 1 : 0),
@@ -90,6 +73,80 @@ export class BespokeNeuralNetwork {
       (acc, node) => acc + (node?.incoming.length ?? 0),
       0,
     );
+  }
+
+  private initializeFromAllNodes(allNodesSource: (Node | null)[]) {
+    const allNodes = allNodesSource.map(
+      (node) =>
+        node && {
+          ...node,
+          incoming: node.incoming.map((connection) => ({...connection})),
+        },
+    );
+    const outputNodes = allNodes.filter(
+      ((node) => node?.layer === this.lastLayer) as (
+        node: Node | null,
+      ) => node is Node,
+    );
+    return [allNodes, outputNodes] as const;
+  }
+
+  private initializeFromLayerSizes(config: {
+    inputSize: number;
+    outputSize: number;
+    hiddenLayers: number;
+    hiddenLayerSizes?: number[] | null;
+    connectionDensity: number;
+  }) {
+    const {
+      inputSize,
+      outputSize,
+      hiddenLayers,
+      hiddenLayerSizes,
+      connectionDensity,
+    } = config;
+    const fixedHiddenLayerSizes = hiddenLayerSizes ?? [];
+    fixedHiddenLayerSizes.length = hiddenLayers;
+    const layerSizes = [inputSize, ...fixedHiddenLayerSizes, outputSize];
+    const allNodes: Node[] = [];
+    let lastLayerNodes: Node[] = [];
+    let nodeCount = 0;
+    for (let layer = 0; layer <= layerSizes.length; layer++) {
+      const layerSize = layerSizes[layer] ?? 0;
+      if (layerSize === 0) {
+        continue;
+      }
+      // Input nodes are first in the list of all nodes, then output
+      // nodes, then hidden nodes.
+      //
+      // IMPORTANT: Some of the code depends on this order.
+      const idOffset =
+        layer == 0
+          ? 0 // Input layer goes first.
+          : layer == layerSizes.length - 1
+          ? inputSize // Output layer goes right after input layer.
+          : outputSize + nodeCount; // Hidden layers leave space for output layer.
+      const layerNodes: Node[] = [];
+      for (let nodeId = idOffset; nodeId < idOffset + layerSize; nodeId++) {
+        const node = {
+          nodeId,
+          layer,
+          bias: 0,
+          incoming: lastLayerNodes
+            .filter(() => Math.random() < connectionDensity)
+            .map((fromNode) => ({
+              fromId: fromNode.nodeId,
+              toId: nodeId,
+              weight: this.getInitialWeight(),
+            })),
+        };
+        nodeCount += 1;
+        layerNodes.push(node);
+        allNodes[nodeId] = node;
+      }
+      lastLayerNodes = layerNodes;
+    }
+    return [allNodes, lastLayerNodes] as const;
   }
 
   clone() {

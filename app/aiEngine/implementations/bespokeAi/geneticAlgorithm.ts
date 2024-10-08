@@ -29,6 +29,14 @@ export type GeneticConfig = {
   outputSize: number;
   hiddenLayers: number;
   /**
+   * The initial size of each hidden layer.
+   */
+  hiddenLayerSizes: number[] | null;
+  /**
+   * The rough initial portion of connections filled.
+   */
+  connectionDensity: number;
+  /**
    * The target number of species. The range of variation that defines
    * a species will automatically adjust to try to result in this number
    * of species.
@@ -115,6 +123,8 @@ export type GeneticConfig = {
 
 export const DEFAULT_GENETIC_CONFIG = {
   hiddenLayers: 5,
+  hiddenLayerSizes: null,
+  connectionDensity: 1.0,
   numSpecies: 20,
   survivorsPerSpecies: 2,
   numChildren: 5,
@@ -382,12 +392,7 @@ export class BespokeAiEngine implements BaseAiEngine<BespokeModel> {
   }
 
   private createNewModel(heat: number) {
-    const {inputSize, outputSize, hiddenLayers} = this.config;
-    const network = new BespokeNeuralNetwork({
-      inputSize,
-      outputSize,
-      hiddenLayers,
-    });
+    const network = new BespokeNeuralNetwork(this.config);
     const model = new BespokeModel(network, this.generation);
     model.setMetadata(this.config.modelMetadata);
     // Add some randomness on top of whatever the newly created model
