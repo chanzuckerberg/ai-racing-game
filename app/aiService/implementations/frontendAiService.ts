@@ -137,16 +137,16 @@ class FrontendAiService implements AiService {
   calculateFitnessFromGameState(tickOutcome: GameTickOutcome) {
     const progress =
       (tickOutcome.playerDistance + 1) / (tickOutcome.totalDistance + 1);
-    return (
-      progress +
-      // When more than half way through the map, give a bonus for
-      // speed. We don't give a speed bonus at the start because we
-      // want models to get the basics right rather than drive out
-      // of control.
+    const finishBonus = tickOutcome.gameStatus === 'finished' ? 0.5 : 0;
+    // When more than half way through the map, give a bonus for
+    // speed. We don't give a speed bonus at the start because we
+    // want models to get the basics right rather than drive out
+    // of control.
+    const speedBonus =
       Math.max(0, progress - 0.5) *
-        600 *
-        (tickOutcome.playerDistance / (tickOutcome.elapsedTime + 1))
-    );
+      600 *
+      (tickOutcome.playerDistance / (tickOutcome.elapsedTime + 1));
+    return progress + finishBonus + speedBonus;
   }
 
   async calculateFitness(modelId: string, gameMap: GameMap) {
