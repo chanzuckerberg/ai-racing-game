@@ -1,6 +1,7 @@
 {
-  "filetype": "driftai",
+  "filetype": "mixai",
   "version": 1,
+  "aiEngine": "genetic",
   "model": {
     "id": "4i7c0kjyu-2",
     "metadata": {

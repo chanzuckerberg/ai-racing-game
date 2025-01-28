@@ -1,18 +1,25 @@
-import {AiPlayer, AiModelRunner} from '../aiPlayerApi';
 import {
-  ButtonStates,
-  GameTickOutcome,
+  forceValidGameInputs,
+  DriftInput,
+  DriftState,
   getLastSuccessfulOutcome,
-} from '../../game/gameEngine';
-import {GameMap, INFINITE_DISTANCE} from '../../game/gameMap';
-import {PlayerObject} from '../../game/playerObject';
-import {coordToIndex, mirrorX, Vec2d} from '../../utils/mathUtils';
+} from '../../../gameEngine/implementations/driftRacer/driftEnvironment';
+import {GetPart} from '../../../utils/miscUtils';
+import {INFINITE_DISTANCE} from '../../../gameEngine/implementations/driftRacer/driftMap';
+import {DriftVehicle} from '../../../gameEngine/implementations/driftRacer/driftVehicle';
+import {coordToIndex, mirrorX, Vec2d} from '../../../utils/mathUtils';
 import {
   normalizeModulo,
   floorCoord,
   rotateVectorByQuarterTurns,
-} from '../../utils/mathUtils';
-import {createElem} from '../../utils/uiUtils';
+} from '../../../utils/mathUtils';
+import {nullThrows} from '../../../utils/typeUtils';
+import {createElem} from '../../../utils/uiUtils';
+import {AiPlayer, AiPlayerApi} from '../../aiPlayerApi';
+import {
+  driftRacerEngineModule,
+  DriftRacerParts,
+} from '../../../gameEngine/implementations/driftRacerEngine';
 
 export type ViewDistances = {front: number; back: number; side: number};
 export type Config = {
@@ -118,7 +125,9 @@ export const directedAiPlayers = [
   }),
 ];
 
-export function createAiPlayerModule(config: Config) {
+export function createAiPlayerModule(
+  config: Config,
+): AiPlayerApi<DriftRacerParts> {
   const {viewDistances, frequency, autoFlip, cull} = config;
   const {front, back, side} = viewDistances;
   return {
@@ -129,8 +138,9 @@ export function createAiPlayerModule(config: Config) {
       `Directed AI player with${autoFlip ? ' auto-flip,' : ''}` +
       ` view distance ${front} front, ${side} side, ${back} back,` +
       ` and update frequency ${frequency}.`,
-    createAiPlayer: () => new DirectedAiPlayer(config),
-    modelInputSize:
+    wrapEnvironment: (innerEnv: GetPart<DriftRacerParts, 'environment'>) =>
+      new DirectedAiPlayer(innerEnv, config),
+    digestedStateSize:
       5 + getViewWidth(viewDistances) * getViewHeight(viewDistances),
   };
 }
@@ -145,43 +155,44 @@ export function createAiPlayerModule(config: Config) {
  * There are also some other features to reduce the amount that the
  * AI model needs to learn. See the `Config` type for more details.
  */
-export class DirectedAiPlayer implements AiPlayer {
+export class DirectedAiPlayer implements AiPlayer<DriftRacerParts> {
   private viewDistances: ViewDistances;
   private frequency: number;
-  private lastButtonStates: ButtonStates = {};
-  private ticksUntilUpdate = 0;
   private autoFlip = false;
   private cull = false;
 
-  constructor(config: Config) {
+  constructor(
+    private innerEnv: GetPart<DriftRacerParts, 'environment'>,
+    config: Config,
+  ) {
     this.viewDistances = config.viewDistances;
     this.frequency = config.frequency;
     this.autoFlip = config.autoFlip;
     this.cull = config.cull;
   }
 
-  async computeActionsFromGameState(
-    tickOutcome: GameTickOutcome,
-    gameMap: GameMap,
-    aiModel: AiModelRunner,
-  ) {
-    if (this.ticksUntilUpdate > 0) {
-      this.ticksUntilUpdate--;
-      return this.lastButtonStates;
-    }
-    this.ticksUntilUpdate = this.frequency - 1;
-    const {aiInputs, flip} = this.gameStateToAiInput(tickOutcome, gameMap);
-    const aiOutputs = await aiModel.apply(aiInputs);
-    const adjustedAiOutputs = flip
-      ? [aiOutputs[0], aiOutputs[1], aiOutputs[3], aiOutputs[2]]
-      : aiOutputs;
-    this.lastButtonStates = this.aiOutputToGameInputs(adjustedAiOutputs);
-    return this.lastButtonStates;
+  getVisibleState(): number[] {
+    return this.gameStateToAiInput().aiInputs;
   }
 
-  renderGameState(tickOutcome: GameTickOutcome, gameMap: GameMap) {
-    const {data} = this.getFlippedData(tickOutcome, gameMap);
-    const tickMap = GameMap.fromJson({
+  async step(action: DriftInput) {
+    const {flip} = this.gameStateToAiInput();
+    const adjustedAction = forceValidGameInputs(
+      flip ? ([action[0], -action[1]] as const) : action,
+    );
+    let ticksToRun = this.frequency;
+    const adjustedActions: DriftInput[] = [];
+    while (ticksToRun > 0) {
+      this.innerEnv.step(adjustedAction);
+      adjustedActions.push(adjustedAction);
+      ticksToRun -= 1;
+    }
+    return adjustedActions;
+  }
+
+  renderGameState(gameState: DriftState) {
+    const {data} = this.getFlippedData(gameState);
+    const tickMap = driftRacerEngineModule.createScenarioFromJson({
       width: getViewWidth(this.viewDistances),
       height: getViewHeight(this.viewDistances),
       startPosition: undefined,
@@ -194,7 +205,8 @@ export class DirectedAiPlayer implements AiPlayer {
     const tickMapElem = createElem(gameStateElem, 'div', '', {
       cls: ['map_view'],
     });
-    const lastSuccessfulOutcome = getLastSuccessfulOutcome(tickOutcome);
+    const lastSuccessfulOutcome =
+      gameState && getLastSuccessfulOutcome(gameState);
     createElem(
       gameStateElem,
       'pre',
@@ -205,15 +217,15 @@ export class DirectedAiPlayer implements AiPlayer {
         `ang: ${data.playerAngle.toFixed(2)}\n` +
         `mov: ${data.moveAngle.toFixed(2)}\n` +
         `spd: ${data.playerSpeed.toFixed(2)}\n` +
-        `whl: ${lastSuccessfulOutcome.wheelDistance.toFixed(2)}\n` +
-        `dis: ${lastSuccessfulOutcome.playerDistance}` +
-        ` of ${lastSuccessfulOutcome.totalDistance}`,
+        `whl: ${lastSuccessfulOutcome?.wheelDistance.toFixed(2)}\n` +
+        `dis: ${lastSuccessfulOutcome?.playerDistance}` +
+        ` of ${lastSuccessfulOutcome?.totalDistance}`,
     );
-    tickMap.renderUi(tickMapElem);
+    tickMapElem.appendChild(tickMap.renderUi());
     data.cells.forEach((distance, i) => {
       tickMap.cellElems[i].textContent = distance.toString();
     });
-    const tickPlayer = new PlayerObject(
+    const tickPlayer = new DriftVehicle(
       {
         x: this.viewDistances.side + 0.5 + data.playerPosition.x,
         y: this.viewDistances.front + 0.5 + data.playerPosition.y,
@@ -228,8 +240,10 @@ export class DirectedAiPlayer implements AiPlayer {
     return gameStateElem;
   }
 
-  private gameStateToAiInput(tickOutcome: GameTickOutcome, gameMap: GameMap) {
-    const {flip, data} = this.getFlippedData(tickOutcome, gameMap);
+  private gameStateToAiInput() {
+    const {flip, data} = this.getFlippedData(
+      nullThrows(this.innerEnv.getState()),
+    );
     return {
       flip,
       aiInputs: [
@@ -243,8 +257,8 @@ export class DirectedAiPlayer implements AiPlayer {
     };
   }
 
-  private getFlippedData(tickOutcome: GameTickOutcome, gameMap: GameMap) {
-    const relativeData = this.getRelativeData(tickOutcome, gameMap);
+  private getFlippedData(gameState: DriftState) {
+    const relativeData = this.getRelativeData(gameState);
     const flip = this.shouldFlipData(relativeData);
     if (flip) {
       this.flipData(relativeData);
@@ -280,64 +294,66 @@ export class DirectedAiPlayer implements AiPlayer {
     relativeData.moveAngle *= -1;
   }
 
-  private getRelativeData(tickOutcome: GameTickOutcome, gameMap: GameMap) {
+  private getRelativeData(gameState: DriftState) {
+    const scenario = this.innerEnv.getScenario();
+
     // How many 90 degree turns to rotate the map to make it relative
     // to the direction the player is facing.
-    const quarterTurns = Math.round(tickOutcome.playerAngle / 90);
+    const quarterTurns = Math.round(gameState.playerAngle / 90);
     // The player angle relative to the rotated map. 0 is straight
     // towards the cell in front of the player, negative to the left,
     // positive to the right. This will always be between -45 and 45.
     const playerAngle =
-      normalizeModulo(tickOutcome.playerAngle - quarterTurns * 90 + 180, 360) -
+      normalizeModulo(gameState.playerAngle - quarterTurns * 90 + 180, 360) -
       180;
     // The player movement direction relative to the rotated map.
     // 0 is straight towards the cell in front of the player, negative
     // to the left, positive to the right.
     const moveAngle =
       normalizeModulo(
-        tickOutcome.playerMoveAngle - quarterTurns * 90 + 180,
+        gameState.playerMoveAngle - quarterTurns * 90 + 180,
         360,
       ) - 180;
-    const playerCoord = floorCoord(tickOutcome.playerPosition);
+    const playerCoord = floorCoord(gameState.playerPosition);
     // The player position within their cell and relative to the
     // rotated map. The center of the cell is (0,0).
     const playerPosition = rotateVectorByQuarterTurns(
       {
-        x: tickOutcome.playerPosition.x - playerCoord.x - 0.5,
-        y: tickOutcome.playerPosition.y - playerCoord.y - 0.5,
+        x: gameState.playerPosition.x - playerCoord.x - 0.5,
+        y: gameState.playerPosition.y - playerCoord.y - 0.5,
       },
       -1 - quarterTurns,
     );
     // The cropped and rotated view of the map relative to the player.
     // The values are the distance to the goal from the given cell.
     const cells = this.getRelativeCells(
-      gameMap,
-      tickOutcome.playerPosition,
+      scenario,
+      gameState.playerPosition,
       quarterTurns,
     );
     return {
       playerPosition,
       playerAngle,
       moveAngle,
-      playerSpeed: tickOutcome.playerSpeed * 100,
+      playerSpeed: gameState.playerSpeed * 100,
       cells,
     };
   }
 
   private getRelativeCells(
-    gameMap: GameMap,
+    scenario: GetPart<DriftRacerParts, 'scenario'>,
     position: Vec2d,
     quarterTurns: number,
   ) {
     const baseCoord = floorCoord(position);
     const relativeCells: number[] = [];
-    const baseCell = gameMap.getCell(baseCoord);
+    const baseCell = scenario.getCell(baseCoord);
     const baseDistance = baseCell?.goalDistance ?? 0;
     const {front, back, side} = this.viewDistances;
     for (let x = front; x >= -back; x -= 1) {
       for (let y = -side; y <= side; y += 1) {
         const coord = rotateVectorByQuarterTurns({x, y}, quarterTurns);
-        const cell = gameMap.getCell({
+        const cell = scenario.getCell({
           x: baseCoord.x + coord.x,
           y: baseCoord.y + coord.y,
         });
@@ -358,15 +374,6 @@ export class DirectedAiPlayer implements AiPlayer {
     }
     return relativeCells;
   }
-
-  private aiOutputToGameInputs(aiOutputs: number[]) {
-    return {
-      ArrowUp: aiOutputToBoolean(aiOutputs[0]),
-      ArrowDown: aiOutputToBoolean(aiOutputs[1]),
-      ArrowLeft: aiOutputToBoolean(aiOutputs[2]),
-      ArrowRight: aiOutputToBoolean(aiOutputs[3]),
-    };
-  }
 }
 
 type RelativeData = ReturnType<DirectedAiPlayer['getRelativeData']>;
@@ -377,8 +384,4 @@ function getViewWidth(viewDistances: ViewDistances) {
 
 function getViewHeight(viewDistances: ViewDistances) {
   return viewDistances.front + viewDistances.back + 1;
-}
-
-function aiOutputToBoolean(aiOutput: number) {
-  return aiOutput > 0.5;
 }

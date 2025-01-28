@@ -1,4 +1,4 @@
-import {nullThrows} from './miscUtils';
+import {nullThrows} from './typeUtils';
 
 export function createElem<K extends keyof HTMLElementTagNameMap>(
   parent: HTMLElement | null,

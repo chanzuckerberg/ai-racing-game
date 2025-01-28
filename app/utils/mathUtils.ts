@@ -1,4 +1,4 @@
-import {assertNumber, assertRecord} from './miscUtils';
+import {assertNumber, assertRecord} from './typeUtils';
 
 export type Vec2d = {x: number; y: number};
 
@@ -90,6 +90,18 @@ export function fastSigmoid(z: number) {
 
 export function relu(z: number) {
   return Math.max(0, z);
+}
+
+export function scaleInfToOne(z: number) {
+  return z / (1 + Math.abs(z));
+}
+
+export function scaleOneToInf(z: number) {
+  return z / (1 - Math.abs(z));
+}
+
+export function scaleRate(rate: number, scale: number) {
+  return scaleInfToOne(scaleOneToInf(rate) * scale);
 }
 
 export function randomInteger(average: number) {

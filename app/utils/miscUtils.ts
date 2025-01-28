@@ -1,139 +1,6 @@
-export type JsonScalar = string | number | boolean | null;
-export type JsonArray = JsonValue[];
-export type JsonObject = {[key in string]?: JsonValue};
-export type JsonValue = JsonScalar | JsonArray | JsonObject;
+import {isObject, ExpandOneLevel} from './typeUtils';
 
-export function notNullish<T>(value: T | null | undefined): value is T {
-  return value != null;
-}
-
-export function isObject(value: unknown): value is object {
-  return value != null && typeof value === 'object';
-}
-
-export function isString(value: unknown): value is string {
-  return typeof value === 'string';
-}
-
-export function isNumber(value: unknown): value is number {
-  return typeof value === 'number';
-}
-
-export function isBoolean(value: unknown): value is boolean {
-  return typeof value === 'boolean';
-}
-
-export function nullThrows<T>(obj: T | null | undefined): T {
-  if (obj != null) {
-    return obj;
-  }
-  throw new Error('Unexpected nullish!');
-}
-
-export function assertObject(value: unknown, message = 'Expected object.') {
-  if (!isObject(value)) {
-    throw new Error(message);
-  }
-  return value;
-}
-
-export function assertRecord<T>(
-  value: T,
-  message = 'Expected object.',
-): T extends Record<string, unknown>
-  ? T
-  : Record<string, unknown> extends T
-  ? Record<string, unknown>
-  : never {
-  if (!isObject(value)) {
-    throw new Error(message);
-  }
-  // @ts-expect-error Every object is technically a record.
-  return value;
-}
-
-export function assertArray<T>(
-  value: T,
-  message = 'Expected array.',
-): T extends unknown[] ? T : unknown[] extends T ? unknown[] : never {
-  if (!Array.isArray(value)) {
-    throw new Error(message);
-  }
-  // @ts-expect-error Array.isArray() doesn't filter the type.
-  return value;
-}
-
-export function test(x: string | number | (string | boolean)[]) {
-  const y = assertArray(x);
-  return y;
-}
-
-export function assertBoolean(value: unknown, message = 'Expected boolean.') {
-  if (!isBoolean(value)) {
-    throw new Error(message);
-  }
-  return value;
-}
-
-export function assertString(value: unknown, message = 'Expected string.') {
-  if (!isString(value)) {
-    throw new Error(message);
-  }
-  return value;
-}
-
-export function assertKnownString<T extends Set<string>>(
-  value: unknown,
-  knownStrings: T,
-): Parameters<T['add']>[0] {
-  if (!isString(value) || !knownStrings.has(value)) {
-    throw new Error(
-      `Unknown string "${value}" is not in ${[...knownStrings.values()]}.`,
-    );
-  }
-  return value;
-}
-
-export function assertNumberType(
-  value: unknown,
-  message = 'Expected number type.',
-) {
-  if (!isNumber(value)) {
-    throw new Error(message);
-  }
-  return value;
-}
-
-export function assertNumber(value: unknown, message = 'Expected number.') {
-  if (!isNumber(value) || isNaN(value)) {
-    throw new Error(message);
-  }
-  return value;
-}
-
-export function assertParseFloat(
-  value: unknown,
-  message = 'Expected parsable float.',
-) {
-  if (isNumber(value)) {
-    return value;
-  }
-  if (!isString(value)) {
-    throw new Error(message);
-  }
-  const num = parseFloat(value);
-  if (isNaN(num)) {
-    throw new Error(message);
-  }
-  return num;
-}
-
-export function propHasValue<T, K extends keyof T>(
-  obj: T,
-  key: K,
-): obj is T & {[k in K]: NonNullable<T[K]>} {
-  return obj[key] != null;
-}
+export type Timeout = ReturnType<typeof setTimeout>;
 
 export function recordFromKeys<T extends string, R>(
   keys: readonly T[],
@@ -156,18 +23,6 @@ export function copyViaJson<T>(obj: T): T {
   return JSON.parse(JSON.stringify(obj));
 }
 
-export function pluckFromArray<T>(array: T[], index: number): T | undefined {
-  if (array.length === 0) {
-    return undefined;
-  } else if (index === array.length - 1) {
-    return array.pop();
-  } else {
-    const extracted = array[index];
-    array[index] = array.pop() as T;
-    return extracted;
-  }
-}
-
 export function generateId() {
   return Math.random().toString(36).slice(2, 11);
 }
@@ -180,4 +35,67 @@ export function invariant(condition: unknown, message?: string) {
 
 export function sleep(ms: number) {
   return new Promise((r) => setTimeout(r, ms));
+}
+
+let breathTimer = 0;
+/**
+ * If more than 100 ms has passed, yield control back to the event loop.
+ * This is useful to keep the UI responsive during long-running tasks.
+ *
+ * @see https://stackoverflow.com/a/57978580
+ */
+export async function breathe() {
+  if (performance.now() - breathTimer > 100) {
+    await sleep(0);
+    breathTimer = performance.now();
+  }
+}
+
+/**
+ * Returns a copy of the object with all undefined values removed.
+ * This is useful since Javascript spread syntax treats undefined
+ * as a value that can overwrite existing values, even though what
+ * we may really want is for undefined values to be treated as
+ * absent.
+ *
+ * Example with default behavior:
+ * ```ts
+ *   const obj = {a: 1, b: undefined};
+ *   const obj2 = {b: 2, ...obj}; // {a: 1, b: undefined}
+ * ```
+ *
+ * Example using this function:
+ * ```ts
+ *   const obj = {a: 1, b: undefined};
+ *   const obj2 = {b: 2, ...omitUndefined(obj)}; // {a: 1, b: 2}
+ * ```
+ *
+ * @param obj the object to remove undefined values from
+ * @returns the object with all undefined values removed
+ */
+export function omitUndefined<T extends Record<PropertyKey, unknown>>(obj: T) {
+  return Object.fromEntries(
+    Object.entries(obj).filter(([, v]) => v !== undefined),
+  ) as {[k in keyof T]: Exclude<T[k], undefined>};
+}
+
+export function pretty(obj: unknown, space: number | string | null = 2) {
+  return JSON.stringify(obj, null, space ?? undefined);
+}
+
+/**
+ * When using the Parts pattern to parameterize a type, this
+ * utility type can be used to get the type of a specific part.
+ *
+ * @see GameEngineApi as an example.
+ */
+export type GetPart<
+  Parts extends Record<string, () => unknown>,
+  Name extends keyof Parts,
+> = ExpandOneLevel<ReturnType<Parts[Name]>>;
+
+export function isInList<T>(value: unknown, list: readonly T[]): value is T {
+  // @ts-expect-error `includes` requires a type match, but the
+  // point is that we want to find that out.
+  return list.includes(value);
 }

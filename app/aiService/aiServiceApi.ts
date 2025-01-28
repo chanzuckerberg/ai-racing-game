@@ -1,8 +1,10 @@
-import {AiEngineMetrics, AiModelMetrics} from '../aiEngine/aiEngineApi';
+import {AiEngineInfo} from '../aiEngine/aiEngineApi';
+import {AiTrainingMetrics, AiModelMetrics} from '../aiEngine/aiMetrics';
+import {AiGameApi} from '../aiGame/aiGameApi';
 import {AiPlayerApi} from '../aiPlayer/aiPlayerApi';
-import {ButtonStates, GameTickOutcome} from '../game/gameEngine';
-import {GameMap} from '../game/gameMap';
-import {JsonObject, JsonValue} from '../utils/miscUtils';
+import {GameParts} from '../gameEngine/gameEngineApi';
+import {GetPart} from '../utils/miscUtils';
+import {JsonObject, JsonValue} from '../utils/typeUtils';
 
 export type AiServiceApi = {
   /**
@@ -12,37 +14,22 @@ export type AiServiceApi = {
   /**
    * Create an {@link AiService} instance.
    *
+   * @param aiGameModule The AI game module that allows the AI to interact
+   *   with the game engine.
+   * @param aiEngineType The name of the AI engine module to use.
    * @param aiEngineConfig The configuration for the AI engine.
    * @param playerType The name of the AI player module to use for new models.
    */
-  createAiService: (
+  createAiService: <Game extends GameParts<Game>>(
+    aiGameModule: AiGameApi<Game>,
+    aiEngineType: string,
     aiEngineConfig: JsonObject,
     playerType: string | undefined,
-  ) => AiService;
+  ) => AiService<Game>;
   /**
-   * @param name The unique name of the AI player module.
-   * @returns The AI player module with the given name, or undefined if not found.
+   * A list of AI engine types that this service supports.
    */
-  getAiPlayerModule: (name: string | undefined) => AiPlayerApi | undefined;
-  /**
-   * The list of known AI players that can be used.
-   */
-  aiPlayers: AiPlayerApi[];
-  /**
-   * The list of fields that the engine metrics object will have.
-   * Different implementations may provide different fields.
-   */
-  engineMetricKeys: readonly string[];
-  /**
-   * The list of fields that the model metrics object will have.
-   * Different implementations may provide different fields.
-   */
-  modelMetricKeys: readonly string[];
-  /**
-   * The default configuration for the engine. A copy of this can be
-   * modified and passed to `createEngine`.
-   */
-  defaultConfig: JsonObject;
+  aiEngines: AiEngineInfo[];
 };
 
 /**
@@ -52,50 +39,54 @@ export type AiServiceApi = {
  */
 export type ModelInfo = {
   id: string;
-  /** Implementation-dependent info about the model. Fields are
-   * listed in {@link AiServiceApi.modelMetricKeys}. */
+  /**
+   * Implementation-dependent info about the model. Fields are
+   * listed in {@link AiEngineInfo.modelMetricKeys}.
+   */
   metrics: AiModelMetrics;
-  /** Metadata attached to the model. This is not used by the AI engine.
+  /**
+   * Metadata attached to the model. This is not used by the AI engine.
    * It is for callers to set and read for their own purposes. For
-   * example, the AI player type for the model is stored here. */
+   * example, the AI player type for the model is stored here.
+   */
   metadata: JsonObject | undefined;
 };
 
-export interface AiService {
+export interface AiService<Game extends GameParts<Game>> {
   /**
-   * Set the list of game maps used to calculate the fitness score of models.
+   * Free any resources used by the AI service or connected
+   * AI engine.
    */
-  setMapList(mapList: GameMap[]): void;
+  release(): Promise<void>;
 
   /**
-   * Train the models for one iteration. The models will play the
-   * game on the given maps and their fitness will be calculated
-   * based on their performance. The AI engine will then generate
-   * the list of models for the next iteration based on that.
+   * Get information about the AI engine being used by this service.
+   */
+  getAiEngineInfo(): AiEngineInfo;
+
+  /**
+   * Set the list of game scenarios used for training.
+   */
+  setTrainingScenarios(scenarios: GetPart<Game, 'scenario'>[]): void;
+
+  /**
+   * Train the models for one iteration. The training scenarios will be used
+   * to judge and optimize the models, which may be regenerated or updated
+   * in place to get the list of models that is the output of the iteration.
    *
    * This returns a promise so that the training can be done
-   * asynchronously (e.g. on the server).
+   * asynchronously (e.g. on a server).
    *
-   * @param heat How much to scale the changes made to the models.
-   * @returns Information about the training process.
+   * @param heat How aggressively to scale the training rate.
+   * @returns The resulting fitness of each model if available.
    */
-  train(
-    heat?: number,
-  ): Promise<{evaluationTimes: number[]; evolutionTime: number}>;
+  train(heat?: number): Promise<Record<string, number> | null>;
 
   /**
    * Get the current iteration number. This number goes up each time
    * train() is called.
    */
   getIteration(): number;
-
-  /**
-   * Get the best models as chosen by the AI engine based on fitness scores.
-   *
-   * This is not async. The AI Service will get and store all the model info
-   * at the end of each iteration, so this function can be instant.
-   */
-  getBestModels(): ModelInfo[];
 
   /**
    * Get the current population of models.
@@ -106,16 +97,25 @@ export interface AiService {
   getPopulation(): ModelInfo[];
 
   /**
-   * Get information about the engine state. The exact fields are
-   * implementation-dependent and are listed in
-   * {@link AiServiceApi.engineMetricKeys}.
+   * Get the "best" models as chosen by the AI engine. Depending on the AI
+   * engine being used, this could be the entire population.
+   *
+   * This is not async. The AI Service will get and store all the model info
+   * at the end of each iteration, so this function can be instant.
    */
-  getEngineMetrics(): AiEngineMetrics;
+  getBestModels(): ModelInfo[];
 
   /**
-   * @param modelId Get the information about a model. This information
-   * is provided instead of the model itself so that the actual model
-   * can exist in a different context (e.g. on the server).
+   * Get information about the engine state. The exact fields are
+   * implementation-dependent and are listed in
+   * {@link AiEngineInfo.engineMetricKeys}.
+   */
+  getTrainingMetrics(): AiTrainingMetrics;
+
+  /**
+   * Get the information about a model. This information is provided
+   * instead of the model itself so that the actual model can exist
+   * in a different context (e.g. on the server).
    *
    * This is not async. The AI Service will get and store all the model info
    * at the end of each iteration, so this function can be instant.
@@ -133,14 +133,17 @@ export interface AiService {
    * Returns undefined if the model is not found or if a recognized
    * AI player cannot be found from the information in the model.
    */
-  getModelPlayer(modelId: string): AiPlayerApi | undefined;
+  getModelPlayer(modelId: string): AiPlayerApi<Game> | undefined;
 
   /**
    * Generate a recording of button presses for a model playing
-   * the game on the given map. This can be used to play back the
+   * the the given game scenario. This can be used to play back the
    * game and see what the model does.
    */
-  generateRecording(modelId: string, gameMap: GameMap): Promise<ButtonStates[]>;
+  generateRecording(
+    modelId: string,
+    scenario: GetPart<Game, 'scenario'>,
+  ): Promise<GetPart<Game, 'input'>[]>;
 
   /**
    * Save a model to JSON data. The data returned could be a full
@@ -148,51 +151,38 @@ export interface AiService {
    * only requirement is that the data can be used to load the model
    * via {@link loadModel}.
    *
-   * If `clean` is true, then extraneous parts of the model (e.g.
-   * disconnected nodes) will be removed before saving.
+   * Passing `clean = true` indicates that extraneous parts of the
+   * model (e.g. disconnected nodes) should be removed before saving.
    */
   persistModel(modelId: string, clean?: boolean): Promise<JsonValue>;
 
   /**
    * Load a model from JSON data that was saved with {@link persistModel}.
+   * This model will be added to the population of models. If you
+   * continue training, the model could be modified or replaced.
    */
   loadModel(jsonData: unknown): Promise<ModelInfo>;
 
   /**
-   * Given state information from the game engine, return the
-   * fitness score. This does not require a model since the game
-   * state has everything needed to calculate the score, regardless
-   * of who or what was playing the game.
+   * Calculate and return the fitness of each given model across
+   * the set of provided scenarios.
    *
-   * The fitness score is a number that represents how well the
-   * player did in the game. The higher the number, the better.
-   * Changes to this calculation can have a big impact on the
-   * training process.
+   * Fitness is a measure of how well the model performed in the
+   * scenarios. The fitness for a given scenario is generally
+   * calculated from just the end state of the game (e.g. final
+   * time, score, etc). This is different from "reward" which
+   * is a sum of incremental rewards for each step of the game.
    */
-  calculateFitnessFromGameState(tickOutcome: GameTickOutcome): number;
-
-  /**
-   * Calculate and return the fitness of a single models on a single
-   * maps. Does not change the fitness currently set on the model.
-   */
-  calculateFitness(modelId: string, gameMap: GameMap): Promise<number>;
-
-  /**
-   * Calculate and set the fitness of all models in the population
-   * based on their performance for the current list of maps.
-   *
-   * This is useful to, for example, measure the fitness of the
-   * models on a set of test maps separate from the training maps.
-   * To do so, set the map list to the desired test maps, call this
-   * function, and then if desired set the map list back.
-   */
-  calculateAllFitness(): Promise<void>;
+  calculateFitness(
+    modelIds: string[],
+    scenarios: GetPart<Game, 'scenario'>[],
+  ): Promise<Record<string, number>>;
 
   /**
    * Reset the fitness and any related data of all models in the
    * population. This is useful when, for example, changing the
-   * list of maps used for training since the measure of fitness
-   * has changed.
+   * list of scenarios used for training since that changes the
+   * measure of fitness.
    */
   resetAllFitnessData(): Promise<void>;
 }

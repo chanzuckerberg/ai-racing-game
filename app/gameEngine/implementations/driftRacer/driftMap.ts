@@ -1,19 +1,20 @@
-import {PlayerObject} from './playerObject';
+import {DriftVehicle} from './driftVehicle';
 import {
   assertArray,
   assertKnownString,
   assertNumber,
   assertRecord,
   notNullish,
-} from '../utils/miscUtils';
-import {Vec2d, vec2dFromJson} from '../utils/mathUtils';
+} from '../../../utils/typeUtils';
+import {Vec2d, vec2dFromJson} from '../../../utils/mathUtils';
 import {
   coordToIndex,
   floorCoord,
   indexToCoord,
   normalizeModulo,
-} from '../utils/mathUtils';
-import {createElem} from '../utils/uiUtils';
+} from '../../../utils/mathUtils';
+import {createElem} from '../../../utils/uiUtils';
+import {GameScenario} from '../../gameEngineApi';
 
 export const CELL_SIZE = 48;
 export const INFINITE_DISTANCE = 9999;
@@ -30,25 +31,25 @@ export class Cell {
   }
 }
 
-export type GameMapState = ReturnType<GameMap['toJson']>;
-
-export class GameMap {
+export class DriftMap implements GameScenario {
   cells: Cell[];
   cellElems: HTMLElement[] = [];
   startPosition: Vec2d | undefined = undefined;
   startAngle: number = 0;
+  htmlElem: HTMLElement;
   private showOverlay = true;
   private overlayElem: HTMLElement | undefined;
 
   constructor(public readonly width: number, public readonly height: number) {
+    this.htmlElem = createElem(null, 'div');
     this.cells = new Array(width * height)
       .fill(0)
       .map((_, i) => new Cell(indexToCoord(i, width)));
   }
 
-  static fromJson(data: unknown): GameMap {
+  static fromJson(data: unknown): DriftMap {
     const state = assertRecord(data);
-    const gameMap = new GameMap(
+    const gameMap = new DriftMap(
       assertNumber(state.width),
       assertNumber(state.height),
     );
@@ -71,14 +72,14 @@ export class GameMap {
     return {
       width: this.width,
       height: this.height,
-      startPosition: this.startPosition,
+      startPosition: this.startPosition ?? null,
       startAngle: this.startAngle,
       cells: this.cells.map((cell) => cell.content),
     };
   }
 
   clone() {
-    return GameMap.fromJson(this.toJson());
+    return DriftMap.fromJson(this.toJson());
   }
 
   getCell(location: Vec2d): Cell | undefined {
@@ -89,16 +90,20 @@ export class GameMap {
     return this.cells[coordToIndex(location, this.width)];
   }
 
+  isPlayable(): boolean {
+    return this.getStartCell() != null;
+  }
+
   getStartCell() {
     return this.startPosition && this.getCell(floorCoord(this.startPosition));
   }
 
-  renderUi(parentElem: HTMLElement) {
-    parentElem.innerHTML = '';
+  renderUi() {
+    this.htmlElem.innerHTML = '';
     if (this.showOverlay) {
-      this.renderOverlay(parentElem);
+      this.renderOverlay(this.htmlElem);
     }
-    const gridElem = createElem(parentElem, 'div', '', {cls: ['grid']});
+    const gridElem = createElem(this.htmlElem, 'div', '', {cls: ['grid']});
     for (let y = 0; y < this.height; y++) {
       const rowElem = createElem(gridElem, 'div', '', {cls: ['row']});
       for (let x = 0; x < this.width; x++) {
@@ -106,13 +111,14 @@ export class GameMap {
         const cell = this.getCell({x, y});
         if (cell != null) {
           this.cellElems[cellIndex] = this.renderCell(
-            parentElem,
+            this.htmlElem,
             rowElem,
             cell,
           );
         }
       }
     }
+    return this.htmlElem;
   }
 
   private renderOverlay(parentElem: HTMLElement) {
@@ -167,7 +173,7 @@ export class GameMap {
         if (oldStartCell === cell) {
           this.startAngle = normalizeModulo(this.startAngle + 90, 360);
         }
-        const playerHint = new PlayerObject(
+        const playerHint = new DriftVehicle(
           this.startPosition,
           this.startAngle,
         );

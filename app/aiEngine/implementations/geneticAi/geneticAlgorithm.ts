@@ -1,22 +1,25 @@
 import {
+  breathe,
   generateId,
   invariant,
-  JsonObject,
-  JsonValue,
+  omitUndefined,
 } from '../../../utils/miscUtils';
-import {randomInteger} from '../../../utils/mathUtils';
+import {JsonObject} from '../../../utils/typeUtils';
 import {
-  BaseAiEngine,
-  GenericEngineBuilder,
-  AiModel,
-  numberToFixedMetricValue,
-  numberToMetricValue,
-  BASE_ENGINE_METRIC_KEYS,
-} from '../../aiEngineApi';
+  assertArray,
+  assertRecord,
+  assertString,
+  nullThrows,
+} from '../../../utils/typeUtils';
+import {randomInteger} from '../../../utils/mathUtils';
+import {AiTrainer, GenericEngineBuilder, AiModel} from '../../aiEngineApi';
+import {numberToMetricValue, BASE_ENGINE_METRIC_KEYS} from '../../aiMetrics';
+import {AiEnvironmentSet} from '../../aiEnvironment';
 import {
   BespokeNeuralNetwork,
   BespokeNeuralNetworkConfig,
 } from './neuralNetwork';
+import {GeneticAiParts} from '../geneticAiEngine';
 
 /**
  * "Rates" represent probability. They are generally between 0 and 1, though
@@ -26,7 +29,6 @@ import {
  */
 export type GeneticConfig = {
   inputSize: number;
-  outputSize: number;
   hiddenLayers: number;
   /**
    * The initial size of each hidden layer.
@@ -143,13 +145,12 @@ export const DEFAULT_GENETIC_CONFIG = {
   baseHeat: 1,
 } as const;
 
-export const ENGINE_METRIC_KEYS = BASE_ENGINE_METRIC_KEYS;
+export const ENGINE_METRIC_KEYS = [...BASE_ENGINE_METRIC_KEYS, 'spec'];
 
 /**
  * The keys for model metrics returned by the engine.
  * - `spec`: The number of the species the model belongs to.
  * - `pop`: The number of models in this model's species.
- * - `fit`: The fitness of the model.
  * - `size`: The total number of nodes and connections in the model.
  * - `age`: The number of generations since the model was created
  *   (whether from scratch or by cloning and mutating an existing model).
@@ -160,49 +161,62 @@ export const ENGINE_METRIC_KEYS = BASE_ENGINE_METRIC_KEYS;
 export const MODEL_METRIC_KEYS = [
   'spec',
   'pop',
-  'fit',
   'size',
   'age',
   'stag',
 ] as const;
 
-export const createEngine: GenericEngineBuilder<BespokeAiEngine> = (config) => {
-  return new BespokeAiEngine(config);
+export const createTrainer: GenericEngineBuilder<GeneticAiParts> = (config) => {
+  return new GeneticAiTrainer(config);
 };
 
-export const createModelFromJson = (jsonData: unknown) => {
-  // TODO: Don't just assume the data structure is correct. Catch
-  // issues when loading rather than using potentially bad data that
-  // will cause errors later.
-  const {id, network, metadata} = jsonData as {
-    id: string;
-    metadata?: JsonObject;
-    network: BespokeNeuralNetworkConfig;
-  };
-  const model = new BespokeModel(new BespokeNeuralNetwork(network), 0);
+export const createModelFromJson = async (jsonData: unknown) => {
+  const jsonObject = jsonData as JsonObject;
+  const id = assertString(jsonObject.id);
+  const metadata = assertRecord(jsonObject.metadata);
+  // @ts-expect-error Checking the exact structure of the object it
+  // too messy unless we depend on something like Zod.
+  const network = assertRecord(
+    jsonObject.network,
+  ) as BespokeNeuralNetworkConfig;
+  const actionValueRanges = assertArray(jsonObject.actions) as {
+    min: number;
+    max: number;
+  }[];
+
+  const model = new BespokeModel(
+    new BespokeNeuralNetwork(network),
+    0,
+    actionValueRanges,
+  );
   model.id = id;
   model.setMetadata(metadata);
   return model;
 };
 
-export class BespokeAiEngine implements BaseAiEngine<BespokeModel> {
+export class GeneticAiTrainer implements AiTrainer<GeneticAiParts> {
   private config: GeneticConfig;
   private generation: number = 0;
   private population: BespokeModel[];
   private speciesList: {best: BespokeModel; size: number}[] = [];
   private similarityRange: number = -1;
+  private environmentSet: AiEnvironmentSet | undefined;
 
   constructor(
-    config: Partial<GeneticConfig> &
-      Pick<GeneticConfig, 'inputSize' | 'outputSize'>,
+    config: Partial<GeneticConfig> & Pick<GeneticConfig, 'inputSize'>,
   ) {
     this.config = {...DEFAULT_GENETIC_CONFIG, ...config};
-    this.population = this.generatePopulation(
-      this.config.numInitialModels ??
-        this.config.numSpecies *
-          this.config.survivorsPerSpecies *
-          (this.config.numChildren + 1),
-    );
+    this.population = [];
+  }
+
+  async release() {}
+
+  // TODO: Maybe make environmentSet part of the constructor config.
+  // If the caller wants to update the set of environments, that can
+  // be done within the given environmentSet instance.
+  setEnvironment(environmentSet: AiEnvironmentSet): void {
+    this.environmentSet = environmentSet;
+    this.resetFitness();
   }
 
   getIteration() {
@@ -217,6 +231,7 @@ export class BespokeAiEngine implements BaseAiEngine<BespokeModel> {
     return {
       iter: numberToMetricValue(this.getIteration()),
       pop: numberToMetricValue(this.getPopulation().length),
+      spec: numberToMetricValue(this.speciesList.length),
     };
   }
 
@@ -224,7 +239,6 @@ export class BespokeAiEngine implements BaseAiEngine<BespokeModel> {
     return {
       spec: numberToMetricValue(model.species),
       pop: numberToMetricValue(this.speciesList[model.species]?.size ?? -1),
-      fit: numberToFixedMetricValue(model.getFitness(), 4),
       size: numberToMetricValue(model.getSize()),
       age: numberToMetricValue(this.getIteration() - model.birthGeneration),
       stag: numberToMetricValue(this.getIteration() - model.peakGeneration),
@@ -243,13 +257,40 @@ export class BespokeAiEngine implements BaseAiEngine<BespokeModel> {
 
   resetFitness() {
     for (const model of this.population) {
-      model.fitness = undefined;
+      model.setFitness(undefined);
       model.peakFitness = undefined;
       model.peakGeneration = this.generation;
     }
   }
 
   async evolve(heat: number = 1) {
+    const envSet = nullThrows(this.environmentSet);
+    if (this.population.length === 0) {
+      this.population = this.generatePopulation(
+        this.config.numInitialModels ??
+          this.config.numSpecies *
+            this.config.survivorsPerSpecies *
+            (this.config.numChildren + 1),
+      );
+    }
+    for (const model of this.population) {
+      // Let other things (e.g. UI updates) run every 100ms.
+      await breathe();
+      if (!Number.isFinite(model.getFitness())) {
+        envSet.reset();
+        let env;
+        while ((env = envSet.next())) {
+          const metadata = model.getMetadata();
+          let done = false;
+          while (!done) {
+            const visibleState = env.getVisibleState(metadata);
+            const actionValues = await model.apply(visibleState);
+            done = (await env.step(actionValues, metadata)).done;
+          }
+          model.setFitness(envSet.getOverallScore());
+        }
+      }
+    }
     const nextGeneration = [];
     // Use the fitness score on each model, which should have been
     // updated before calling `evolve`, to update each model's
@@ -292,7 +333,7 @@ export class BespokeAiEngine implements BaseAiEngine<BespokeModel> {
         // stagnates, and the number of species collapses. To prevent
         // this, add some new models.
         for (let r = 0; r < this.config.survivorsPerSpecies; r++) {
-          nextGeneration.push(this.createNewModel(heat));
+          nextGeneration.push(await this.createNewModel(heat));
         }
         continue;
       }
@@ -316,7 +357,7 @@ export class BespokeAiEngine implements BaseAiEngine<BespokeModel> {
       if (speciesCounter < this.config.numSpecies * 2) {
         for (const member of speciesPopulation) {
           for (let r = 0; r < this.config.numChildren; r++) {
-            nextGeneration.push(this.createChildModel(member, heat));
+            nextGeneration.push(await this.createChildModel(member, heat));
           }
         }
       }
@@ -329,6 +370,10 @@ export class BespokeAiEngine implements BaseAiEngine<BespokeModel> {
     // The square root helps prevent overcorrection.
     this.similarityRange *= Math.sqrt(speciesCounter / this.config.numSpecies);
     this.population = nextGeneration;
+    return this.getBestModels().reduce((result, model) => {
+      result[model.getId()] = model.getFitness();
+      return result;
+    }, {} as Record<string, number>);
   }
 
   private trackStagnation() {
@@ -391,9 +436,20 @@ export class BespokeAiEngine implements BaseAiEngine<BespokeModel> {
     return Array.from({length: populationSize}, () => this.createNewModel(1));
   }
 
+  private getOutputSize() {
+    return nullThrows(this.environmentSet).actionValueRanges.length;
+  }
+
   private createNewModel(heat: number) {
-    const network = new BespokeNeuralNetwork(this.config);
-    const model = new BespokeModel(network, this.generation);
+    const network = new BespokeNeuralNetwork({
+      ...this.config,
+      outputSize: this.getOutputSize(),
+    });
+    const model = new BespokeModel(
+      network,
+      this.generation,
+      this.environmentSet?.actionValueRanges ?? [],
+    );
     model.setMetadata(this.config.modelMetadata);
     // Add some randomness on top of whatever the newly created model
     // has to start. 4 is an arbitrary value.
@@ -401,8 +457,8 @@ export class BespokeAiEngine implements BaseAiEngine<BespokeModel> {
     return model;
   }
 
-  private createChildModel(parent: BespokeModel, heat: number = 1) {
-    const child = parent.clone();
+  private async createChildModel(parent: BespokeModel, heat: number = 1) {
+    const child = await parent.clone();
     this.mutate(child.network, heat);
     child.birthGeneration = this.generation;
     if (Math.random() < this.config.scrubRate) {
@@ -498,14 +554,14 @@ export class BespokeAiEngine implements BaseAiEngine<BespokeModel> {
       const outputs2 = model2.network.calculateOutputs(inputs);
       for (
         let outputIndex = 0;
-        outputIndex < this.config.outputSize;
+        outputIndex < this.getOutputSize();
         outputIndex++
       ) {
         distance += Math.abs(outputs1[outputIndex] - outputs2[outputIndex]);
       }
       inputs[inputIndex] = 0;
     }
-    return distance / (inputSize * this.config.outputSize);
+    return distance / (inputSize * this.getOutputSize());
   }
 
   /**
@@ -523,16 +579,17 @@ export class BespokeAiEngine implements BaseAiEngine<BespokeModel> {
 
 export class BespokeModel implements AiModel {
   id: string;
-  fitness: number | undefined;
+  private metadata: JsonObject | undefined;
+  private fitness: number | undefined;
   peakFitness: number | undefined;
   peakGeneration: number;
-  metadata: JsonObject | undefined;
   species: number = -1;
   distance: number = -1;
 
   constructor(
     public network: BespokeNeuralNetwork,
     public birthGeneration: number,
+    private actionValueRanges: {min: number; max: number}[],
   ) {
     this.id = generateId();
     this.peakGeneration = this.birthGeneration;
@@ -540,7 +597,13 @@ export class BespokeModel implements AiModel {
 
   async apply(inputs: number[]) {
     const rawOutputs = this.network.calculateOutputs(inputs);
-    return rawOutputs.map((output) => (output > 0.5 ? 1 : 0));
+    return rawOutputs.map(
+      (output, index) =>
+        output *
+          (this.actionValueRanges[index].max -
+            this.actionValueRanges[index].min) +
+        this.actionValueRanges[index].min,
+    );
   }
 
   getId() {
@@ -551,7 +614,7 @@ export class BespokeModel implements AiModel {
     return this.fitness ?? -Infinity;
   }
 
-  setFitness(fitness: number) {
+  setFitness(fitness: number | undefined) {
     this.fitness = fitness;
   }
 
@@ -559,10 +622,11 @@ export class BespokeModel implements AiModel {
     return this.network.getNodeCount() + this.network.getConnectionCount();
   }
 
-  clone() {
+  async clone() {
     const newModel = new BespokeModel(
       this.network.clone(),
       this.birthGeneration,
+      this.actionValueRanges,
     );
     // A clone inherits its parent's stagnation.
     newModel.peakGeneration = this.peakGeneration;
@@ -572,18 +636,19 @@ export class BespokeModel implements AiModel {
     return newModel;
   }
 
-  cleanClone() {
-    const newModel = this.clone();
+  async cleanClone() {
+    const newModel = await this.clone();
     newModel.network.scrub();
     return newModel;
   }
 
-  toJson(): JsonValue {
-    return {
+  async toJson() {
+    return omitUndefined({
       id: this.id,
       metadata: this.metadata,
+      actionValueRanges: this.actionValueRanges,
       network: this.network.toJson(),
-    };
+    });
   }
 
   setMetadata(data: JsonObject | undefined) {

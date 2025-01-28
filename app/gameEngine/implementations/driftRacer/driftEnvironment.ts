@@ -1,6 +1,6 @@
-import {GameMap} from './gameMap';
-import {PlayerObject} from './playerObject';
-import {nullThrows, shallowCopy} from '../utils/miscUtils';
+import {DriftVehicle} from './driftVehicle';
+import {shallowCopy} from '../../../utils/miscUtils';
+import {nullThrows} from '../../../utils/typeUtils';
 import {
   degreesToRadians,
   floorCoord,
@@ -9,54 +9,60 @@ import {
   rotateVector,
   vectorLength,
   vectorToRadians,
-} from '../utils/mathUtils';
+} from '../../../utils/mathUtils';
+import {GameEnvironment} from '../../gameEngineApi';
+import {GetPart} from '../../../utils/miscUtils';
+import {DriftRacerParts} from '../driftRacerEngine';
 
-export const BUTTONS = [
-  'ArrowLeft',
-  'ArrowRight',
-  'ArrowUp',
-  'ArrowDown',
-] as const;
-export type Button = (typeof BUTTONS)[number];
-export type ButtonStates = {[K in Button]?: boolean};
+export type DriftInput = readonly [
+  // acceleration: -1: brake, 0: coast, 1: accelerate
+  number,
+  // rotation: -1: turn left, 0: none, 1: turn right
+  number,
+];
+
+export function forceValidGameInputs(inputs: DriftInput): DriftInput {
+  return [
+    Math.max(-1, Math.min(1, Math.round(inputs[0]))),
+    Math.max(-1, Math.min(1, Math.round(inputs[1]))),
+  ] as const;
+}
 
 // The duration of one game tick in ms. 60 FPS
 export const TICK_DURATION = 1000 / 60;
 
 export type GameStatus =
   (typeof CELL_TO_GAME_STATUS)[keyof typeof CELL_TO_GAME_STATUS];
-export type GameTickOutcome = ReturnType<GameEngine['_runGameTick']> & {
-  previousOutcome?: GameTickOutcome;
+export type DriftState = ReturnType<DriftEnvironment['_runGameTick']> & {
+  previousOutcome?: DriftState;
 };
 
-export function getLastSuccessfulOutcome(
-  tickOutcome: GameTickOutcome,
-): GameTickOutcome {
-  return tickOutcome.previousOutcome != null &&
-    tickOutcome.gameStatus == 'crashed'
-    ? tickOutcome.previousOutcome
-    : tickOutcome;
+export function getLastSuccessfulOutcome(gameState: DriftState): DriftState {
+  return gameState.previousOutcome != null && gameState.gameStatus == 'crashed'
+    ? gameState.previousOutcome
+    : gameState;
 }
 
-export class GameEngine {
-  private player: PlayerObject;
+export class DriftEnvironment implements GameEnvironment<DriftRacerParts> {
+  private player: DriftVehicle;
   private playerStarted: boolean = false;
   private elapsedTicks: number = 0;
-  private lastOutcome: GameTickOutcome | undefined = undefined;
+  private latestOutcome: DriftState;
 
-  constructor(private gameMap: GameMap) {
-    this.player = new PlayerObject(
-      shallowCopy(this.gameMap.startPosition ?? {x: 0.5, y: 0.5}),
+  constructor(private scenario: GetPart<DriftRacerParts, 'scenario'>) {
+    this.player = new DriftVehicle(
+      shallowCopy(this.scenario.startPosition ?? {x: 0.5, y: 0.5}),
     );
-    this.player.angle = this.gameMap.startAngle;
+    this.player.angle = this.scenario.startAngle;
     this.player.velocity = {x: 0, y: 0};
+    this.latestOutcome = this._runGameTick([0, 0]);
   }
 
-  renderPlayerUi(mapElem: HTMLElement) {
-    this.player.renderUi(mapElem);
+  renderUiState() {
+    this.player.renderUi(this.scenario.htmlElem);
   }
 
-  clearPlayerUi() {
+  clearUiState() {
     this.player.clearUi();
   }
 
@@ -79,20 +85,33 @@ export class GameEngine {
    *   (elapsedTicks * TICK_DURATION)
    * - gameStatus: 'playing', 'crashed', or 'finished'
    */
-  runGameTick(buttonInputs: ButtonStates) {
-    if (this.lastOutcome == null || this.lastOutcome.gameStatus === 'playing') {
-      if (this.lastOutcome != null) {
-        this.lastOutcome.previousOutcome = undefined;
-      }
-      const previousOutcome = this.lastOutcome;
-      this.lastOutcome = this._runGameTick(buttonInputs);
-      this.lastOutcome.previousOutcome = previousOutcome;
+  step(gameInputs: GetPart<DriftRacerParts, 'input'>) {
+    if (this.latestOutcome.gameStatus === 'playing') {
+      this.latestOutcome.previousOutcome = undefined;
+      const previousOutcome = this.latestOutcome;
+      this.latestOutcome = this._runGameTick(gameInputs);
+      this.latestOutcome.previousOutcome = previousOutcome;
+    } else {
+      this.latestOutcome.updated = false;
     }
-    return this.lastOutcome;
+    return this.latestOutcome;
   }
 
-  private _runGameTick(buttonInputs: ButtonStates) {
-    if (Object.values(buttonInputs).some((v) => v)) {
+  getScenario() {
+    return this.scenario;
+  }
+
+  getState() {
+    return this.latestOutcome;
+  }
+
+  getLastValidState() {
+    return getLastSuccessfulOutcome(this.latestOutcome);
+  }
+
+  private _runGameTick(gameInputs: DriftInput) {
+    const [inputAcceleration, inputRotation] = forceValidGameInputs(gameInputs);
+    if (inputAcceleration !== 0 || inputRotation !== 0) {
       this.playerStarted = true;
     }
     const previousSpeed = vectorLength(this.player.velocity);
@@ -100,7 +119,7 @@ export class GameEngine {
 
     // Calculate physics
     if (this.playerStarted) {
-      if (buttonInputs['ArrowUp']) {
+      if (inputAcceleration > 0) {
         this.player.velocity.x +=
           Math.cos(previousAngleRad) * PHYSICS.acceleration;
         this.player.velocity.y +=
@@ -115,11 +134,12 @@ export class GameEngine {
       const crossAxisSpeed = Math.abs(crossAxisVelocity);
       const mainVelocitySign = mainAxisVelocity < 0 ? -1 : 1;
       const crossVelocitySign = crossAxisVelocity < 0 ? -1 : 1;
-      const mainAxisDecel = buttonInputs['ArrowDown']
-        ? PHYSICS.mainAxisBrakeDecel.base +
-          mainAxisSpeed * PHYSICS.mainAxisBrakeDecel.multiplier
-        : PHYSICS.mainAxisDecel.base +
-          mainAxisSpeed * PHYSICS.mainAxisDecel.multiplier;
+      const mainAxisDecel =
+        inputAcceleration < 0
+          ? PHYSICS.mainAxisBrakeDecel.base +
+            mainAxisSpeed * PHYSICS.mainAxisBrakeDecel.multiplier
+          : PHYSICS.mainAxisDecel.base +
+            mainAxisSpeed * PHYSICS.mainAxisDecel.multiplier;
       const crossAxisDecel =
         PHYSICS.crossAxisDecel.base +
         crossAxisSpeed * PHYSICS.crossAxisDecel.multiplier;
@@ -134,12 +154,8 @@ export class GameEngine {
       const rotationResistance =
         PHYSICS.rotationResistance.base +
         PHYSICS.rotationResistance.multiplier * Math.abs(previousSpeed);
-      if (buttonInputs['ArrowLeft']) {
-        this.player.angle -= PHYSICS.rotationSpeed / rotationResistance;
-      }
-      if (buttonInputs['ArrowRight']) {
-        this.player.angle += PHYSICS.rotationSpeed / rotationResistance;
-      }
+      this.player.angle +=
+        (inputRotation * PHYSICS.rotationSpeed) / rotationResistance;
       this.player.angle = normalizeModulo(this.player.angle, 360);
 
       this.player.position.x += this.player.velocity.x;
@@ -150,7 +166,7 @@ export class GameEngine {
 
     const elapsedTime = this.elapsedTicks * TICK_DURATION;
 
-    const playerCell = this.gameMap.getCell({
+    const playerCell = this.scenario.getCell({
       x: Math.floor(this.player.position.x),
       y: Math.floor(this.player.position.y),
     });
@@ -158,26 +174,25 @@ export class GameEngine {
       playerCell == null ? 'crashed' : CELL_TO_GAME_STATUS[playerCell.content];
     this.player.crashed = gameStatus === 'crashed';
 
-    const totalDistance = nullThrows(this.gameMap.getStartCell()).goalDistance;
+    const totalDistance = nullThrows(this.scenario.getStartCell()).goalDistance;
     const playerDistance =
       totalDistance -
-      nullThrows(
-        this.gameMap.getCell(
-          floorCoord(
-            this.player.position, //gameStatus === 'crashed' ? previousPosition : this.player.position,
-          ),
-        ),
-      ).goalDistance;
+      nullThrows(this.scenario.getCell(floorCoord(this.player.position)))
+        .goalDistance;
 
     const playerSpeed = vectorLength(this.player.velocity);
+    const lastOutcome = this.latestOutcome;
     const wheelDistance: number =
-      (this.lastOutcome?.wheelDistance ?? 0) + playerSpeed;
-    const lastOutcome = this.lastOutcome;
+      (lastOutcome?.wheelDistance ?? 0) + playerSpeed;
     const turnDistance: number =
       lastOutcome == null
         ? 0
         : lastOutcome.turnDistance +
           Math.abs(this.player.angle - lastOutcome.playerAngle);
+    const maxPlayerDistance = Math.max(
+      lastOutcome?.maxPlayerDistance ?? 0,
+      playerDistance,
+    );
     const playerMoveAngle = normalizeModulo(
       radiansToDegrees(vectorToRadians(this.player.velocity)),
       360,
@@ -191,10 +206,12 @@ export class GameEngine {
       turnDistance,
       wheelDistance,
       playerDistance,
+      maxPlayerDistance,
       totalDistance,
       elapsedTicks: this.elapsedTicks,
       elapsedTime,
       gameStatus,
+      updated: true,
     };
   }
 }

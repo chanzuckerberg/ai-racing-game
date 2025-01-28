@@ -1,8 +1,22 @@
 {
   "files.associations": {
-    "*.driftai": "json",
-    "*.driftmap": "json",
-    "*.driftrec": "json",
-    "*.driftsetup": "json"
-  }
+    "*.mixai": "json",
+    "*.mixmap": "json",
+    "*.mixrec": "json",
+    "*.mixsetup": "json"
+  },
+  "[typescript]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode"
+  },
+  "cSpell.words": [
+    "logit",
+    "mixai",
+    "mixmap",
+    "mixrec",
+    "mixsetup",
+    "RECALC",
+    "softmax",
+    "tfjs",
+    "tfvis"
+  ],
 }

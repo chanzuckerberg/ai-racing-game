@@ -3,6 +3,7 @@ body {
   color: #ccc;
   font-family: sans-serif;
   margin-bottom: 32rem;
+  font-size: 0.875rem;
 }
 
 pre {
@@ -356,7 +357,7 @@ td {
   font-size: 2rem;
   font-weight: bold;
   transform: scaleY(1.5);
-  margin: 0.5rem 0;
+  margin: 1rem 0;
 }
 
 .finish_text {

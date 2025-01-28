@@ -4,12 +4,15 @@
   "sideEffects": false,
   "scripts": {
     "build": ". tools/build.sh",
-    "types": "tsc --noemit",
+    "types": "tsc --noEmit",
     "lint": "eslint ."
   },
   "dependencies": {
+    "@tensorflow/tfjs": "^4.22.0",
+    "@tensorflow/tfjs-vis": "^1.5.1",
+    "@types/lodash.samplesize": "^4.2.9",
     "esbuild": "^0.23.0",
-    "tinyneat": "^1.1.0"
+    "lodash.samplesize": "^4.2.0"
   },
   "devDependencies": {
     "@eslint/js": "^9.9.0",

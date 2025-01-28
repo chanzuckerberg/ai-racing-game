@@ -1,9 +1,9 @@
-import {Vec2d} from '../utils/mathUtils';
-import {degreesToRadians} from '../utils/mathUtils';
-import {createElem} from '../utils/uiUtils';
-import {CELL_SIZE} from './gameMap';
+import {Vec2d} from '../../../utils/mathUtils';
+import {degreesToRadians} from '../../../utils/mathUtils';
+import {createElem} from '../../../utils/uiUtils';
+import {CELL_SIZE} from './driftMap';
 
-export class PlayerObject {
+export class DriftVehicle {
   playerElem: HTMLElement | undefined;
   public crashed = false;
 

@@ -1,97 +1,124 @@
-import {JsonObject, sleep} from '../../utils/miscUtils';
-import {GameMap} from '../../game/gameMap';
-import {
-  ButtonStates,
-  GameEngine,
-  GameTickOutcome,
-  getLastSuccessfulOutcome,
-} from '../../game/gameEngine';
-import {
-  aiEngineModule,
-  AiEngineTypes,
-} from '../../aiEngine/implementations/bespokeAiEngine';
-import {directedAiPlayers} from '../../aiPlayer/implementations/directedAiPlayer';
+import {sleep} from '../../utils/miscUtils';
+import {JsonObject} from '../../utils/typeUtils';
+import {nullThrows} from '../../utils/typeUtils';
+import {GameParts} from '../../gameEngine/gameEngineApi';
+import {GetPart} from '../../utils/miscUtils';
+import {reinforcementAiEngineModule} from '../../aiEngine/implementations/reinforcementAiEngine';
+import {geneticAiEngineModule} from '../../aiEngine/implementations/geneticAiEngine';
 import {AiService, AiServiceApi} from '../aiServiceApi';
-import {AiPlayerApi} from '../../aiPlayer/aiPlayerApi';
+import {
+  AiTrainer,
+  AiEngineApi,
+  AiModel,
+  AiParts,
+} from '../../aiEngine/aiEngineApi';
+import {AiEnvironment} from '../../aiEngine/aiEnvironment';
+import {AiGameApi} from '../../aiGame/aiGameApi';
 
-const aiPlayers = [...directedAiPlayers];
-const {defaultConfig, engineMetricKeys, modelMetricKeys} = aiEngineModule;
+// To make Typescript typing work better, each entry here is a bundle
+// of things that vary based in the AI engine type. That way, within
+// each entry, we know exactly what engine type we're dealing with.
+// If we instead had a list of just AI engine modules and chose one
+// based on some input like the name, then the resulting type for the
+// chosen entry would be a union of all the types in the array rather
+// than a specific one, which can cause typing problems in some cases.
+const aiEngines = [
+  {
+    ai: geneticAiEngineModule,
+    createAiService<Game extends GameParts<Game>>(
+      aiGameModule: AiGameApi<Game>,
+      aiEngineConfig: JsonObject,
+      playerType: string | undefined,
+    ) {
+      const aiService = new FrontendAiService(
+        aiGameModule,
+        this.ai,
+        aiEngineConfig,
+        playerType,
+      );
+      return {aiService};
+    },
+  },
+  {
+    ai: reinforcementAiEngineModule,
+    createAiService<Game extends GameParts<Game>>(
+      aiGameModule: AiGameApi<Game>,
+      aiEngineConfig: JsonObject,
+      playerType: string | undefined,
+    ) {
+      const aiService = new FrontendAiService(
+        aiGameModule,
+        this.ai,
+        aiEngineConfig,
+        playerType,
+      );
+      return {aiService};
+    },
+  },
+] as const;
 
 export const aiServiceModule: AiServiceApi = {
   name: 'frontend',
-  createAiService: (aiEngineConfig, playerType) =>
-    new FrontendAiService(aiEngineConfig, playerType),
-  getAiPlayerModule,
-  aiPlayers,
-  defaultConfig,
-  engineMetricKeys,
-  modelMetricKeys,
+  createAiService: (aiGameModule, aiEngineName, aiEngineConfig, playerType) => {
+    const aiEngine = nullThrows(
+      aiEngines.find((engine) => engine.ai.name === aiEngineName),
+    );
+    return aiEngine.createAiService(aiGameModule, aiEngineConfig, playerType)
+      .aiService;
+  },
+  aiEngines: aiEngines.map((engine) => engine.ai),
 };
 
-const aiPlayerLookup = Object.fromEntries(
-  aiPlayers.map((player) => [player.name, player]),
-);
+class FrontendAiService<Game extends GameParts<Game>, Ai extends AiParts<Ai>>
+  implements AiService<Game>
+{
+  private aiTrainer: AiTrainer<Ai>;
 
-function getAiPlayerModule(name: string | undefined): AiPlayerApi | undefined {
-  return aiPlayerLookup[name ?? ''];
-}
-
-function getPlayerTypeFromMetadata(metadata: JsonObject | undefined) {
-  return metadata?.playerType == null ? undefined : String(metadata.playerType);
-}
-
-class FrontendAiService implements AiService {
-  private aiEngine: AiEngineTypes['engine'];
-  private mapList: GameMap[] = [];
-
-  constructor(aiEngineConfig: JsonObject, playerType: string | undefined) {
-    this.aiEngine = this.createAiEngine(aiEngineConfig, playerType);
+  constructor(
+    private aiGameModule: AiGameApi<Game>,
+    private aiEngineModule: AiEngineApi<Ai>,
+    aiEngineConfig: JsonObject,
+    playerType: string | undefined,
+  ) {
+    this.aiTrainer = this.createAiTrainer(aiEngineConfig, playerType);
   }
 
-  setMapList(mapList: GameMap[]) {
-    this.mapList = mapList;
+  getAiEngineInfo() {
+    return this.aiEngineModule;
+  }
+
+  async release() {
+    await this.aiTrainer.release();
+  }
+
+  setTrainingScenarios(scenarios: GetPart<Game, 'scenario'>[]) {
+    this.aiTrainer.setEnvironment(
+      this.aiGameModule.createEnvironmentSet(scenarios),
+    );
   }
 
   async train(heat: number = 1) {
-    const evaluationTimes: number[] = [];
-    const order = [0] as const;
-    // This is a bit of a hack that can be used if you want to
-    // compare the performance of the two model implementations.
-    // const order =
-    //   Math.random() < 0.5 ? ([0, 1] as const) : ([1, 0] as const);
-    for (const i of order) {
-      // globalNeuralNetworkConfig.calculationMode = i;
-      const evaluationStart = performance.now();
-      await this.updateAllFitnesses(this.mapList);
-      evaluationTimes[i] = performance.now() - evaluationStart;
-    }
-    const evolutionStart = performance.now();
-    await this.aiEngine.evolve(heat);
-    const evolutionTime = performance.now() - evolutionStart;
-    return {
-      evaluationTimes,
-      evolutionTime,
-    };
+    return await this.aiTrainer.evolve(heat);
   }
 
   getIteration() {
-    return this.aiEngine.getIteration();
+    return this.aiTrainer.getIteration();
   }
 
   getPopulation() {
-    return this.aiEngine
+    return this.aiTrainer
       .getPopulation()
       .map((model) => this.extractModelInfo(model));
   }
 
   getBestModels() {
-    return this.aiEngine
+    return this.aiTrainer
       .getBestModels()
       .map((model) => this.extractModelInfo(model));
   }
 
-  getEngineMetrics() {
-    return this.aiEngine.getMetrics();
+  getTrainingMetrics() {
+    return this.aiTrainer.getMetrics();
   }
 
   getModelInfo(modelId: string) {
@@ -105,17 +132,30 @@ class FrontendAiService implements AiService {
   getModelPlayer(modelId: string) {
     const model = this.findModelById(modelId);
     const modelMetadata = model?.getMetadata();
-    const playerType = getPlayerTypeFromMetadata(modelMetadata);
-    return getAiPlayerModule(playerType);
+    const playerType =
+      this.aiGameModule.getPlayerTypeFromMetadata(modelMetadata);
+    return this.aiGameModule.getAiPlayerModule(playerType);
   }
 
-  async generateRecording(modelId: string, gameMap: GameMap) {
+  async generateRecording(
+    modelId: string,
+    scenario: GetPart<Game, 'scenario'>,
+  ) {
     const model = this.findModelById(modelId);
     if (model == null) {
       throw new Error(`Model not found: ${modelId}`);
     }
-    const recording: ButtonStates[] = [];
-    await this.runModel(model, gameMap, recording);
+    const recording: GetPart<Game, 'input'>[] = [];
+    const env = this.aiGameModule.createEnvironment(scenario);
+    const metadata = model.getMetadata();
+    let done = false;
+    while (!done) {
+      const visibleState = env.getVisibleState(metadata);
+      const rawActionValues = await model.apply(visibleState);
+      const stepOutcome = await env.step(rawActionValues, metadata);
+      recording.push(...env.getLatestActions());
+      done = stepOutcome.done;
+    }
     return recording;
   }
 
@@ -124,167 +164,95 @@ class FrontendAiService implements AiService {
     if (model == null) {
       throw new Error(`Model not found: ${modelId}`);
     }
-    const modelToPersist = clean ? model.cleanClone() : model;
-    return modelToPersist.toJson();
+    const modelToPersist = clean ? await model.cleanClone() : model;
+    return await modelToPersist.toJson();
   }
 
   async loadModel(jsonData: unknown) {
-    const model = aiEngineModule.createModelFromJson(jsonData);
-    this.aiEngine.addModel(model);
+    const model = await this.aiEngineModule.createModelFromJson(jsonData);
+    this.aiTrainer.addModel(model);
     return this.extractModelInfo(model);
   }
 
-  calculateFitnessFromGameState(tickOutcome: GameTickOutcome) {
-    const progress =
-      (tickOutcome.playerDistance + 1) / (tickOutcome.totalDistance + 1);
-    const finishBonus = tickOutcome.gameStatus === 'finished' ? 0.5 : 0;
-    // When more than half way through the map, give a bonus for
-    // speed. We don't give a speed bonus at the start because we
-    // want models to get the basics right rather than drive out
-    // of control.
-    const speedBonus =
-      Math.max(0, progress - 0.5) *
-      600 *
-      (tickOutcome.playerDistance / (tickOutcome.elapsedTime + 1));
-    return progress + finishBonus + speedBonus;
-  }
-
-  async calculateFitness(modelId: string, gameMap: GameMap) {
-    const model = this.findModelById(modelId);
-    if (model == null) {
-      throw new Error(`Model not found: ${modelId}`);
-    }
-    return await this.calculateFitnessOnMap(model, gameMap);
-  }
-
-  async calculateAllFitness() {
-    // Don't call aiEngine.resetFitness() since that also resets all
-    // data related to tracking fitness (e.g. stagnation), which the
-    // caller may or may not want.
-    for (const model of this.aiEngine.getPopulation()) {
-      model.setFitness(-Infinity);
-    }
-    await this.updateAllFitnesses(this.mapList);
+  async calculateFitness(
+    modelIds: string[],
+    scenarios: GetPart<Game, 'scenario'>[],
+  ) {
+    const models = modelIds.map((modelId) =>
+      nullThrows(this.findModelById(modelId), `Model not found: ${modelId}`),
+    );
+    return await this.innerCalculateFitness(models, scenarios);
   }
 
   async resetAllFitnessData() {
-    this.aiEngine.resetFitness();
+    this.aiTrainer.resetFitness();
   }
 
   private findModelById(modelId: string) {
-    return this.aiEngine.getPopulation().find((m) => m.getId() === modelId);
+    return this.aiTrainer.getPopulation().find((m) => m.getId() === modelId);
   }
 
-  private extractModelInfo(model: AiEngineTypes['model']) {
+  private extractModelInfo(model: GetPart<Ai, 'model'>) {
     return {
       id: model.getId(),
-      metrics: this.aiEngine.getModelMetrics(model),
+      metrics: this.aiTrainer.getModelMetrics(model),
       metadata: model.getMetadata(),
     };
   }
 
-  private async runModel(
-    model: AiEngineTypes['model'],
-    gameMap: GameMap,
-    recording?: ButtonStates[],
+  private async innerCalculateFitness(
+    modelList: AiModel[],
+    scenarios: GetPart<Game, 'scenario'>[],
   ) {
-    const gameEngine = new GameEngine(gameMap);
-    const metadata = model.getMetadata();
-    const playerType = getPlayerTypeFromMetadata(metadata);
-    const aiPlayerModule = getAiPlayerModule(playerType);
-    if (aiPlayerModule == null) {
-      throw new Error('Player type not found');
-    }
-    const aiPlayer = aiPlayerModule.createAiPlayer();
-    // Run an initial tick with no button inputs just to get the game state.
-    let tickOutcome = gameEngine.runGameTick({});
-    // Count ticks here since tickOutcome.elapsedTicks doesn't
-    // start until the player moves.
-    let tickCounter = 0;
-    while (
-      // Stop if the player crashes or finishes.
-      tickOutcome.gameStatus === 'playing' &&
-      // Stop if the player has been playing for more than 200 seconds.
-      tickCounter < 12000 &&
-      // Stop if the player is not progressing fast enough.
-      tickCounter < (tickOutcome.playerDistance + 2) * 200
-    ) {
-      // Get the AI player's button inputs based on the current game state.
-      const buttonInputs = await aiPlayer.computeActionsFromGameState(
-        tickOutcome,
-        gameMap,
-        model,
-      );
-      // Save a recording of the button inputs if requested.
-      if (recording != null) {
-        recording.push(buttonInputs);
-      }
-      // Update the game state based on the AI player's button inputs.
-      tickOutcome = gameEngine.runGameTick(buttonInputs);
-      tickCounter++;
-    }
-    return tickOutcome;
-  }
-
-  private async updateAllFitnesses(mapList: GameMap[]) {
-    // If this is 1, the fitness is the average of the fitnesses for
-    // each map. If it's greater than 1, then low scores on maps hurt
-    // more than high scores help. This can help encourage models to
-    // be good on all training maps rather than over-fitting to one.
-    const unevenPenaltyFactor = 4;
+    const envSet = this.aiGameModule.createEnvironmentSet(scenarios);
+    const fitnesses: Record<string, number> = {};
     let breathTimer = performance.now();
-    for (const model of this.aiEngine.getPopulation()) {
+    for (const model of modelList) {
       // Let other things (e.g. UI updates) run every 100ms.
       if (performance.now() - breathTimer > 100) {
         await sleep(0);
         breathTimer = performance.now();
       }
-      // Only calculate fitness if it hasn't been calculated yet.
-      // This helps performance but means it's important that the
-      // caller restore or reset the fitness data before calling
-      // train() if they had made changes (e.g. calculating fitness
-      // on a set of test maps different from the training set).
-      if (!Number.isFinite(model.getFitness())) {
-        let totalFitness = 0;
-        for (const gameMap of mapList) {
-          const fitness = await this.calculateFitnessOnMap(model, gameMap);
-          totalFitness += Math.pow(
-            Math.max(0, fitness),
-            1 / unevenPenaltyFactor,
-          );
-        }
-        model.setFitness(
-          Math.pow(totalFitness / mapList.length, unevenPenaltyFactor),
-        );
+      envSet.reset();
+      let env: AiEnvironment | null;
+      while ((env = envSet.next())) {
+        await this.calculateFitnessForEnv(model, env);
       }
+      fitnesses[model.getId()] = envSet.getOverallScore();
     }
+    return fitnesses;
   }
 
-  private async calculateFitnessOnMap(
-    model: AiEngineTypes['model'],
-    gameMap: GameMap,
-  ) {
-    // Get the final game state after running the model on the map.
-    const tickOutcome = await this.runModel(model, gameMap);
-    const lastSuccessfulOutcome = getLastSuccessfulOutcome(tickOutcome);
-    return this.calculateFitnessFromGameState(lastSuccessfulOutcome);
+  private async calculateFitnessForEnv(model: AiModel, env: AiEnvironment) {
+    const metadata = model.getMetadata();
+    let done = false;
+    while (!done) {
+      const visibleState = env.getVisibleState(metadata);
+      const actionValues = await model.apply(visibleState);
+      done = (await env.step(actionValues, metadata)).done;
+    }
+    return env.getSummarizedScore();
   }
 
-  private createAiEngine(
+  private createAiTrainer(
     aiEngineConfig: JsonObject,
     playerType: string | undefined,
   ) {
     const modelMetadata = aiEngineConfig.modelMetadata as JsonObject;
-    const aiPlayerModule = getAiPlayerModule(playerType) ?? aiPlayers[0];
-    return aiEngineModule.createEngine({
+    const aiPlayerModule =
+      this.aiGameModule.getAiPlayerModule(playerType) ??
+      this.aiGameModule.aiPlayers[0];
+    return this.aiEngineModule.createTrainer({
       ...aiEngineConfig,
       // Set the player type in the model metadata so it can always
       // be used with the same AI player.
       modelMetadata: {...modelMetadata, playerType: aiPlayerModule.name},
       // The AI player knows how many inputs it will provide to the model.
-      inputSize: aiPlayerModule.modelInputSize,
-      // The output is always the four arrow keys.
-      outputSize: 4,
+      inputSize: aiPlayerModule.digestedStateSize,
     });
+  }
+
+  calculateFitnessFromGameState(gameState: GetPart<Game, 'state'>) {
+    return this.aiGameModule.calculateFitnessFromGameState(gameState);
   }
 }

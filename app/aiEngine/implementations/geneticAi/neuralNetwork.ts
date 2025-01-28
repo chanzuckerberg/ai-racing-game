@@ -1,4 +1,4 @@
-import {notNullish} from '../../../utils/miscUtils';
+import {notNullish} from '../../../utils/typeUtils';
 import {fastSigmoid as sigmoid} from '../../../utils/mathUtils';
 
 export type Connection = {
@@ -495,10 +495,7 @@ export class BespokeNeuralNetwork {
         this.removeNode(node);
       }
     }
-    // Disable for now so that scrubbed and unscrubbed networks can
-    // be compared more easily.
-    //
-    // this.compact();
+    this.compact();
   }
 
   private scrubNode(
