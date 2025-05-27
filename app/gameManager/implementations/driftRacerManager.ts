@@ -17,20 +17,16 @@ export class DriftRacerManager
   extends BaseGameManager<DriftRacerParts, Button>
   implements GameManager<DriftRacerParts>
 {
-  private gameStatusElem: HTMLElement;
   private rollingAverageSpeed: number | undefined;
 
   constructor(elems: {
-    mapElem: HTMLElement;
-    gameStatusElem: HTMLElement;
-    controlsElem: HTMLElement;
+    menuElem: HTMLElement;
+    gameElem: HTMLElement;
     playbackElem: HTMLElement;
-    buttonInputsElem: HTMLElement;
-    tickDataElem: HTMLElement;
+    inspectionElem: HTMLElement;
   }) {
     super(elems, driftRacerEngineModule, new UserInput(BUTTONS), TICK_DURATION);
-    this.gameStatusElem = elems.gameStatusElem;
-    this.gameStatusElem.innerHTML = '&nbsp;';
+    this.elems.statusElem.innerHTML = '&nbsp;';
     this.addGameListener(this.gameListener);
   }
 
@@ -103,9 +99,9 @@ export class DriftRacerManager
 
   private renderGameStatusUi(gameState: GetPart<DriftRacerParts, 'state'>) {
     const lastSuccessfulOutcome = getLastSuccessfulOutcome(gameState);
-    this.gameStatusElem.innerHTML = '';
+    this.elems.statusElem.innerHTML = '';
     createElem(
-      this.gameStatusElem,
+      this.elems.statusElem,
       'div',
       `SPEED: ${
         this.rollingAverageSpeed == null
@@ -114,12 +110,12 @@ export class DriftRacerManager
       }`,
     );
     createElem(
-      this.gameStatusElem,
+      this.elems.statusElem,
       'div',
       `TIME: ${this.getDisplayTime(gameState.elapsedTime)}`,
     );
     createElem(
-      this.gameStatusElem,
+      this.elems.statusElem,
       'div',
       `DISTANCE: ${lastSuccessfulOutcome.playerDistance} of ${lastSuccessfulOutcome.totalDistance}`,
     );

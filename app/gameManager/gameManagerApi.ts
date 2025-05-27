@@ -5,12 +5,10 @@ export type GameManagerApi<Game extends GameParts<Game>> = Readonly<{
   name: string;
   description: string;
   createGameManager: (elems: {
-    mapElem: HTMLElement;
-    gameStatusElem: HTMLElement;
-    controlsElem: HTMLElement;
+    menuElem: HTMLElement;
+    gameElem: HTMLElement;
     playbackElem: HTMLElement;
-    buttonInputsElem: HTMLElement;
-    tickDataElem: HTMLElement;
+    inspectionElem: HTMLElement;
   }) => GameManager<Game>;
 }>;
 

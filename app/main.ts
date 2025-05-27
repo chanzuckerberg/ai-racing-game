@@ -22,25 +22,21 @@ type GameApis<Game extends GameParts<Game>> = {
 };
 
 window.onload = () => {
-  const gameMenuElem = nullThrows(document.getElementById('game_menu'));
-  const mapElem = nullThrows(document.getElementById('map'));
-  const gameStatusElem = nullThrows(document.getElementById('game_status'));
-  const controlsElem = nullThrows(document.getElementById('controls'));
+  const gameSelectorElem = nullThrows(document.getElementById('game_selector'));
+  const menuElem = nullThrows(document.getElementById('game_menu'));
+  const gameElem = nullThrows(document.getElementById('game'));
   const playbackElem = nullThrows(document.getElementById('playback'));
-  const buttonInputsElem = nullThrows(document.getElementById('inputs'));
-  const tickDataElem = nullThrows(document.getElementById('tick_data'));
+  const inspectionElem = nullThrows(document.getElementById('inspect'));
   const aiElem = nullThrows(document.getElementById('ai'));
 
   function createManagerUis<Game extends GameParts<Game>>(
     gameApi: GameApis<Game>,
   ) {
     const gameManager = gameApi.ui.createGameManager({
-      mapElem,
-      gameStatusElem,
-      controlsElem,
+      menuElem,
+      gameElem,
       playbackElem,
-      buttonInputsElem,
-      tickDataElem,
+      inspectionElem,
     });
     const aiManager = new AiManager(gameManager, gameApi.ai, {aiElem});
     return {gameManager, aiManager};
@@ -73,7 +69,7 @@ window.onload = () => {
   let gameTypeIndex = 0;
   let aiManager = gameApis[gameTypeIndex].createManagerUis().aiManager;
 
-  const gameMenuButton = createElem(gameMenuElem, 'button', '≡', {
+  const gameMenuButton = createElem(gameSelectorElem, 'button', '≡', {
     tip: 'Select the game to play.',
   });
   gameMenuButton.onclick = async () => {

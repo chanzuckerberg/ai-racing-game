@@ -193,11 +193,11 @@ td {
   justify-content: center;
 }
 
-#game_status > div {
+.game_status > div {
   min-width: 8rem;
 }
 
-#map,
+.map,
 .map_view {
   position: relative;
 }

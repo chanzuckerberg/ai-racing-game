@@ -40,6 +40,14 @@ export class BaseGameManager<
   private playSpeed: number | undefined;
   private playbackState: PlaybackState<Game> | undefined;
   private gameListeners: GameListener<Game>[] = [];
+  elems: {
+    menuElem: HTMLElement;
+    statusElem: HTMLElement;
+    scenarioElem: HTMLElement;
+    playbackElem: HTMLElement;
+    buttonInputsElem: HTMLElement;
+    tickDataElem: HTMLElement;
+  };
 
   createDefaultScenario(): GetPart<Game, 'scenario'> {
     throw new Error('Method not implemented.');
@@ -51,17 +59,12 @@ export class BaseGameManager<
     throw new Error('Method not implemented.');
   }
 
-  addGameListener(listener: GameListener<Game>) {
-    this.gameListeners.push(listener);
-  }
-
   constructor(
-    private elems: {
-      mapElem: HTMLElement;
-      controlsElem: HTMLElement;
+    elems: {
+      menuElem: HTMLElement;
+      gameElem: HTMLElement;
       playbackElem: HTMLElement;
-      buttonInputsElem: HTMLElement;
-      tickDataElem: HTMLElement;
+      inspectionElem: HTMLElement;
     },
     private gameEngineModule: GameEngineApi<Game>,
     private userInput: UserInput<Button>,
@@ -70,15 +73,35 @@ export class BaseGameManager<
     for (const elem of Object.values(elems)) {
       elem.innerHTML = '';
     }
+
+    const inspectionBarElem = createElem(elems.inspectionElem, 'div', '', {
+      cls: ['horiz_bar'],
+    });
+    const buttonInputsElem = createElem(inspectionBarElem, 'div', '');
+    const tickDataElem = createElem(inspectionBarElem, 'div', '');
+
+    const statusElem = createElem(elems.gameElem, 'div', '', {
+      cls: ['game_status', 'horiz_bar'],
+    });
+    const scenarioElem = createElem(elems.gameElem, 'div', '', {cls: ['map']});
+
+    this.elems = {
+      ...elems,
+      statusElem,
+      scenarioElem,
+      buttonInputsElem,
+      tickDataElem,
+    };
+
     this.gameScenario = this.createDefaultScenario();
     this._renderScenarioUi();
 
-    const startButton = createElem(elems.controlsElem, 'button', 'PLAY');
+    const startButton = createElem(elems.menuElem, 'button', 'PLAY');
     startButton.onclick = () => {
       this.startGameLoop();
     };
     createFileLoadButton(
-      elems.controlsElem,
+      elems.menuElem,
       'LOAD MAP',
       async (files) => {
         const data = JSON.parse(await files[0].text());
@@ -86,7 +109,7 @@ export class BaseGameManager<
       },
       {accept: '.mixmap'},
     );
-    const saveButton = createElem(elems.controlsElem, 'button', 'SAVE MAP');
+    const saveButton = createElem(elems.menuElem, 'button', 'SAVE MAP');
     saveButton.onclick = () =>
       openSaveDialog(
         JSON.stringify({
@@ -141,6 +164,10 @@ export class BaseGameManager<
     createElem(playbackControls, 'button', '8x', {
       cls: ['square_button'],
     }).onclick = () => this.setPlaySpeed(8);
+  }
+
+  addGameListener(listener: GameListener<Game>) {
+    this.gameListeners.push(listener);
   }
 
   loadGameScenario(state: unknown) {
@@ -378,7 +405,7 @@ export class BaseGameManager<
 
   _renderScenarioUi() {
     const mapUi = this.gameScenario.renderUi() ?? createElem(null, 'div');
-    this.elems.mapElem.innerHTML = '';
-    this.elems.mapElem.appendChild(mapUi);
+    this.elems.scenarioElem.innerHTML = '';
+    this.elems.scenarioElem.appendChild(mapUi);
   }
 }

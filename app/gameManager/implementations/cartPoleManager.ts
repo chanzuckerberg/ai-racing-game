@@ -18,19 +18,14 @@ export class CartPoleManager
   extends BaseGameManager<CartPoleParts, Button>
   implements GameManager<CartPoleParts>
 {
-  private gameStatusElem: HTMLElement;
-
   constructor(elems: {
-    mapElem: HTMLElement;
-    gameStatusElem: HTMLElement;
-    controlsElem: HTMLElement;
+    menuElem: HTMLElement;
+    gameElem: HTMLElement;
     playbackElem: HTMLElement;
-    buttonInputsElem: HTMLElement;
-    tickDataElem: HTMLElement;
+    inspectionElem: HTMLElement;
   }) {
     super(elems, cartPoleEngineModule, new UserInput(BUTTONS), TICK_DURATION);
-    this.gameStatusElem = elems.gameStatusElem;
-    this.gameStatusElem.innerHTML = '&nbsp;';
+    this.elems.statusElem.innerHTML = '&nbsp;';
     this.addGameListener(this.gameListener);
   }
 
@@ -81,9 +76,9 @@ export class CartPoleManager
   }
 
   private renderGameStatusUi(gameState: GetPart<CartPoleParts, 'state'>) {
-    this.gameStatusElem.innerHTML = '';
+    this.elems.statusElem.innerHTML = '';
     createElem(
-      this.gameStatusElem,
+      this.elems.statusElem,
       'div',
       `SPEED: ${(gameState.xDot * 100).toFixed(0)}`,
     );
