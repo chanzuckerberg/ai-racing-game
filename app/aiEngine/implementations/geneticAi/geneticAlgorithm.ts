@@ -166,8 +166,11 @@ export const MODEL_METRIC_KEYS = [
   'stag',
 ] as const;
 
-export const createTrainer: GenericEngineBuilder<GeneticAiParts> = (config) => {
-  return new GeneticAiTrainer(config);
+export const createTrainer: GenericEngineBuilder<GeneticAiParts> = (
+  environmentSet,
+  config,
+) => {
+  return new GeneticAiTrainer(environmentSet, config);
 };
 
 export const createModelFromJson = async (jsonData: unknown) => {
@@ -179,7 +182,7 @@ export const createModelFromJson = async (jsonData: unknown) => {
   const network = assertRecord(
     jsonObject.network,
   ) as BespokeNeuralNetworkConfig;
-  const actionValueRanges = assertArray(jsonObject.actions) as {
+  const actionValueRanges = assertArray(jsonObject.actionValueRanges) as {
     min: number;
     max: number;
   }[];
@@ -200,23 +203,24 @@ export class GeneticAiTrainer implements AiTrainer<GeneticAiParts> {
   private population: BespokeModel[];
   private speciesList: {best: BespokeModel; size: number}[] = [];
   private similarityRange: number = -1;
-  private environmentSet: AiEnvironmentSet | undefined;
 
   constructor(
+    private environmentSet: AiEnvironmentSet,
     config: Partial<GeneticConfig> & Pick<GeneticConfig, 'inputSize'>,
   ) {
     this.config = {...DEFAULT_GENETIC_CONFIG, ...config};
-    this.population = [];
+    this.population = this.generatePopulation(
+      this.config.numInitialModels ??
+        this.config.numSpecies *
+          this.config.survivorsPerSpecies *
+          (this.config.numChildren + 1),
+    );
   }
 
   async release() {}
 
-  // TODO: Maybe make environmentSet part of the constructor config.
-  // If the caller wants to update the set of environments, that can
-  // be done within the given environmentSet instance.
   setEnvironment(environmentSet: AiEnvironmentSet): void {
     this.environmentSet = environmentSet;
-    this.resetFitness();
   }
 
   getIteration() {
@@ -265,14 +269,6 @@ export class GeneticAiTrainer implements AiTrainer<GeneticAiParts> {
 
   async evolve(heat: number = 1) {
     const envSet = nullThrows(this.environmentSet);
-    if (this.population.length === 0) {
-      this.population = this.generatePopulation(
-        this.config.numInitialModels ??
-          this.config.numSpecies *
-            this.config.survivorsPerSpecies *
-            (this.config.numChildren + 1),
-      );
-    }
     for (const model of this.population) {
       // Let other things (e.g. UI updates) run every 100ms.
       await breathe();
@@ -608,6 +604,10 @@ export class BespokeModel implements AiModel {
 
   getId() {
     return this.id;
+  }
+
+  setId(id: string) {
+    this.id = id;
   }
 
   getFitness() {

@@ -95,6 +95,7 @@ class FrontendAiService<Game extends GameParts<Game>, Ai extends AiParts<Ai>>
     this.aiTrainer.setEnvironment(
       this.aiGameModule.createEnvironmentSet(scenarios),
     );
+    this.aiTrainer.resetFitness();
   }
 
   async train(heat: number = 1) {
@@ -170,6 +171,15 @@ class FrontendAiService<Game extends GameParts<Game>, Ai extends AiParts<Ai>>
 
   async loadModel(jsonData: unknown) {
     const model = await this.aiEngineModule.createModelFromJson(jsonData);
+    // If the model ID is already in use, append/increment a numeric suffix.
+    const baseId = model.getId().replace(/-\d+$/, '');
+    let suffix = 1;
+    let modelId = `${baseId}-${suffix}`;
+    while (this.findModelById(modelId) != null) {
+      suffix += 1;
+      modelId = `${baseId}-${suffix}`;
+    }
+    model.setId(modelId);
     this.aiTrainer.addModel(model);
     return this.extractModelInfo(model);
   }
@@ -242,14 +252,17 @@ class FrontendAiService<Game extends GameParts<Game>, Ai extends AiParts<Ai>>
     const aiPlayerModule =
       this.aiGameModule.getAiPlayerModule(playerType) ??
       this.aiGameModule.aiPlayers[0];
-    return this.aiEngineModule.createTrainer({
-      ...aiEngineConfig,
-      // Set the player type in the model metadata so it can always
-      // be used with the same AI player.
-      modelMetadata: {...modelMetadata, playerType: aiPlayerModule.name},
-      // The AI player knows how many inputs it will provide to the model.
-      inputSize: aiPlayerModule.digestedStateSize,
-    });
+    return this.aiEngineModule.createTrainer(
+      this.aiGameModule.createEnvironmentSet([]),
+      {
+        ...aiEngineConfig,
+        // Set the player type in the model metadata so it can always
+        // be used with the same AI player.
+        modelMetadata: {...modelMetadata, playerType: aiPlayerModule.name},
+        // The AI player knows how many inputs it will provide to the model.
+        inputSize: aiPlayerModule.digestedStateSize,
+      },
+    );
   }
 
   calculateFitnessFromGameState(gameState: GetPart<Game, 'state'>) {

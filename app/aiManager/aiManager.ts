@@ -211,9 +211,11 @@ export class AiManager<Game extends GameParts<Game>> {
         for (const file of files) {
           const data = JSON.parse(await file.text());
           const modelInfo = await this.aiService.loadModel(data.model ?? data);
+          this.additionalModelIds = this.additionalModelIds.filter(
+            (m) => m !== modelInfo.id,
+          );
           this.additionalModelIds.push(modelInfo.id);
-          // Add the model row to the UI (or we could do a full a refresh).
-          this.addModelRow(modelInfo);
+          this.renderStatus();
         }
       },
       {
@@ -444,6 +446,7 @@ export class AiManager<Game extends GameParts<Game>> {
       tip: 'Fitness on training scenarios.',
     });
     createElem(headerRow, 'th', 'TEST', {tip: 'Fitness on testing scenarios.'});
+    createElem(headerRow, 'th', 'ID');
     // Different implementations may have different metrics.
     // Add a column for each metric.
     for (const field of this.aiService.getAiEngineInfo().modelMetricKeys) {
@@ -452,13 +455,17 @@ export class AiManager<Game extends GameParts<Game>> {
     createElem(this.modelTableElem, 'tr', '', {cls: ['hr']});
     // Add a row for each of the "best" models. For example, with a
     // genetic algorithm, these may be the best of each species.
-    for (const model of this.aiService.getBestModels()) {
+    const bestModels = this.aiService.getBestModels();
+    for (const model of bestModels) {
       this.addModelRow(model);
     }
-    // Add rows for any additional models that were loaded. If a
-    // model gets removed from the population, the ID will no longer
-    // reference anything, so filter those from the list.
+    // Add rows for any additional models that were loaded but not
+    // already listed above. If a model gets removed from the
+    // population, the ID will no longer reference anything, so
+    // filter those from the list.
+    const bestModelIds = new Set(bestModels.map(({id}) => id));
     const additionalModels = this.additionalModelIds
+      .filter((id) => !bestModelIds.has(id))
       .map((id) => this.aiService.getModelInfo(id))
       .filter(notNullish);
     for (const model of additionalModels) {
@@ -564,6 +571,7 @@ export class AiManager<Game extends GameParts<Game>> {
       'td',
       `${this.testedFitness[modelInfo.id]?.toFixed(4) ?? ''}`,
     );
+    createElem(row, 'td', modelInfo.id);
 
     for (const field of this.aiService.getAiEngineInfo().modelMetricKeys) {
       createElem(row, 'td', `${modelInfo.metrics[field].string}`);

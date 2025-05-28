@@ -22,6 +22,8 @@ export interface AiEnvironment {
 }
 
 export interface AiEnvironmentSet {
+  // TODO: Would it be cleaner to separate action specs (which are
+  // constant) from the current environments (which can change)?
   actions: number[][];
   actionValueRanges: {min: number; max: number}[];
 

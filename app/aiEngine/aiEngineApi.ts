@@ -51,9 +51,9 @@ export interface AiTrainer<Ai extends AiParts<Ai>> {
   release(): Promise<void>;
   /**
    * Set the list of environments (i.e. scenarios) that the models
-   * will be trained on. Calling this may reset data related to
-   * fitness scores since the list of environments impacts the
-   * measure of fitness.
+   * will be trained on. Updating the environments likely impacts the
+   * measure of fitness, and if so, it is advised to call
+   * {@link resetFitness} afterwards.
    */
   setEnvironment(environmentSet: AiEnvironmentSet): void;
   /**
@@ -128,6 +128,13 @@ export interface AiModel {
    */
   getId(): string;
   /**
+   * Change the unique identifier for the model. This can be useful
+   * if, for example, you want to load multiple copies of the same
+   * model into the same trainer, and adding them with the same
+   * identifier could cause issues.
+   */
+  setId(id: string): void;
+  /**
    * Export the model to a JSON structure that can be imported via the
    * engine's `createModelFromJson` function.
    */
@@ -143,10 +150,13 @@ export interface AiModel {
   getMetadata(): JsonObject | undefined;
 }
 
-export type GenericEngineBuilder<Ai extends AiParts<Ai>> = (config: {
-  inputSize: number;
-  modelMetadata?: JsonObject | undefined;
-}) => GetPart<Ai, 'trainer'>;
+export type GenericEngineBuilder<Ai extends AiParts<Ai>> = (
+  environmentSet: AiEnvironmentSet,
+  config: {
+    inputSize: number;
+    modelMetadata?: JsonObject | undefined;
+  },
+) => GetPart<Ai, 'trainer'>;
 
 export type GenericModelBuilder<Ai extends AiParts<Ai>> = (
   jsonData: unknown,

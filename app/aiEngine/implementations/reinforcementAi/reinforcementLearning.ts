@@ -19,7 +19,6 @@ import {
   numberToFixedMetricValue,
   numberToMetricValue,
   BASE_ENGINE_METRIC_KEYS,
-  stringToMetricValue,
 } from '../../aiMetrics';
 import {AiEnvironmentSet, AiEnvironment} from '../../aiEnvironment';
 import * as tf from '@tensorflow/tfjs';
@@ -70,19 +69,19 @@ export const ENGINE_METRIC_KEYS = BASE_ENGINE_METRIC_KEYS;
 
 /**
  * The keys for model metrics returned by the engine.
- * - `id`: The model ID.
  * - `size`: The total number of weights in the model.
  * - `reward`: The total reward received by the model across all
  *   provided training environments. This may vary due to randomness
  *   based on the exploration rate.
  * - `loss`: The loss of the model during training.
  */
-export const MODEL_METRIC_KEYS = ['id', 'reward', 'loss', 'size'] as const;
+export const MODEL_METRIC_KEYS = ['reward', 'loss', 'size'] as const;
 
 export const createTrainer: GenericEngineBuilder<ReinforcementAiParts> = (
+  aiEnvSet,
   config,
 ) => {
-  return new ReinforcementAiTrainer(config);
+  return new ReinforcementAiTrainer(aiEnvSet, config);
 };
 
 export const createModelFromJson = async (jsonData: unknown) => {
@@ -112,19 +111,19 @@ export class ReinforcementAiTrainer implements AiTrainer<ReinforcementAiParts> {
   private config: ReinforcementConfig;
   private generation: number = 0;
   private population: ReinforcementModel[];
-  private environmentSet: AiEnvironmentSet | undefined;
   private memory: Memory<{
     state: number[];
     qValues: number[];
   }>;
 
   constructor(
+    private environmentSet: AiEnvironmentSet,
     config: Partial<ReinforcementConfig> &
       Pick<ReinforcementConfig, 'inputSize'>,
   ) {
     this.config = {...DEFAULT_REINFORCEMENT_CONFIG, ...config};
     this.memory = new Memory(this.config.memorySize);
-    this.population = [];
+    this.population = this.generatePopulation(this.config.numModels);
   }
 
   async release() {
@@ -156,7 +155,6 @@ export class ReinforcementAiTrainer implements AiTrainer<ReinforcementAiParts> {
 
   getModelMetrics(model: ReinforcementModel) {
     return {
-      id: stringToMetricValue(model.id),
       reward: numberToFixedMetricValue(model.totalReward, 2),
       loss: numberToFixedMetricValue(model.loss, 2),
       size: numberToMetricValue(model.getSize()),
@@ -183,10 +181,6 @@ export class ReinforcementAiTrainer implements AiTrainer<ReinforcementAiParts> {
 
   async evolve(heat: number = 1) {
     console.log('TensorFlow Memory:', pretty(tf.memory()));
-    if (this.population.length === 0) {
-      this.population = this.generatePopulation(this.config.numModels);
-    }
-
     this.generation += 1;
 
     const explorationRate =
@@ -436,6 +430,10 @@ export class ReinforcementModel implements AiModel {
 
   getId() {
     return this.id;
+  }
+
+  setId(id: string) {
+    this.id = id;
   }
 
   getFitness() {
