@@ -109,12 +109,22 @@ export const createModelFromJson = async (jsonData: unknown) => {
 // masters CartPole almost instantly.
 export class ReinforcementAiTrainer implements AiTrainer<ReinforcementAiParts> {
   private config: ReinforcementConfig;
-  private generation: number = 0;
+  private iteration: number = 0;
   private population: ReinforcementModel[];
-  private memory: Memory<{
-    state: number[];
-    qValues: number[];
-  }>;
+  private memory: Map<
+    string,
+    Memory<{
+      /** When was the Q value for the taken action last generated. */
+      activeGen: number;
+      /** When were the Q values last generated for actions not taken. */
+      passiveGen: number;
+      state: number[];
+      nextState: number[];
+      qValues: number[];
+      actionId: number;
+      reward: number;
+    }>
+  >;
 
   constructor(
     private environmentSet: AiEnvironmentSet,
@@ -122,13 +132,13 @@ export class ReinforcementAiTrainer implements AiTrainer<ReinforcementAiParts> {
       Pick<ReinforcementConfig, 'inputSize'>,
   ) {
     this.config = {...DEFAULT_REINFORCEMENT_CONFIG, ...config};
-    this.memory = new Memory(this.config.memorySize);
+    this.memory = new Map();
     this.population = this.generatePopulation(this.config.numModels);
   }
 
   async release() {
-    this.memory.clear();
     for (const model of this.population) {
+      this.memory.get(model.getId())?.clear();
       model.network.dispose();
     }
     this.population = [];
@@ -139,7 +149,7 @@ export class ReinforcementAiTrainer implements AiTrainer<ReinforcementAiParts> {
   }
 
   getIteration() {
-    return this.generation;
+    return this.iteration;
   }
 
   getPopulation() {
@@ -181,13 +191,13 @@ export class ReinforcementAiTrainer implements AiTrainer<ReinforcementAiParts> {
 
   async evolve(heat: number = 1) {
     console.log('TensorFlow Memory:', pretty(tf.memory()));
-    this.generation += 1;
+    this.iteration += 1;
 
     const explorationRate =
       this.config.targetExplorationRate +
       (this.config.startingExplorationRate -
         this.config.targetExplorationRate) *
-        Math.exp(-this.config.explorationDecay * this.generation);
+        Math.exp(-this.config.explorationDecay * this.iteration);
     const scaledExplorationRate = scaleRate(explorationRate, heat);
 
     for (const model of this.population) {
@@ -199,7 +209,7 @@ export class ReinforcementAiTrainer implements AiTrainer<ReinforcementAiParts> {
         const qValues = qValuesTensor.arraySync()[0];
         return {state, qValues, qValuesTensor};
       };
-
+      const modelMemory = this.produceMemory(model.getId());
       const envSet = nullThrows(this.environmentSet);
       envSet.reset();
       model.totalReward = 0;
@@ -243,9 +253,14 @@ export class ReinforcementAiTrainer implements AiTrainer<ReinforcementAiParts> {
           lastQValues[actionId] =
             reward + this.config.discountRate * Math.max(...qValues);
 
-          this.memory.addSample({
+          modelMemory.addSample({
+            activeGen: this.iteration,
+            passiveGen: this.iteration,
             state: lastState,
             qValues: lastQValues,
+            nextState: state,
+            actionId,
+            reward,
           });
 
           lastState = state;
@@ -262,14 +277,91 @@ export class ReinforcementAiTrainer implements AiTrainer<ReinforcementAiParts> {
     return null;
   }
 
-  async replay() {
+  private produceMemory(modelId: string) {
+    if (!this.memory.has(modelId)) {
+      this.memory.set(modelId, new Memory(this.config.memorySize));
+    }
+    return nullThrows(this.memory.get(modelId));
+  }
+
+  private async replay() {
     for (const model of this.population) {
       await breathe();
+
+      const modelMemory = this.produceMemory(model.getId());
       const envSet = nullThrows(this.environmentSet);
-      const batch = this.memory.sample(this.config.batchSize);
+      const batch = modelMemory.sample(this.config.batchSize);
 
       const x = batch.map(({state}) => state);
-      const y = batch.map(({qValues}) => qValues);
+      const y = batch.map((sample) => {
+        // Accourding to research, always updating Q value targets to
+        // reflect the current state of the model can lead to problems
+        // in training. However, training against values that are very
+        // old could push the model towards an earlier, less trained
+        // state. I haven't figured out what the right balance is. The
+        // code below allows it to be configured by properties in the
+        // model metadata.
+        //
+        // The default if the properties are not specified is to never
+        // update the Q values, but depending on the memory size, older
+        // values will eventually be forgotten anyway.
+        //
+        // TODO: Give an option to explicitly remove values from memory
+        // that are older than a certain number of iterations.
+
+        const updatePassiveQValues = model.getMetadata()?.updatePassiveQValues;
+        const updateActiveQValues = model.getMetadata()?.updateActiveQValues;
+
+        // Update Q values for the actions not taken if more iterations
+        // have passed than specified by the `updatePassiveQValues`
+        // property in the model metadata.
+        if (
+          isNumber(updatePassiveQValues) &&
+          this.iteration - sample.passiveGen > updatePassiveQValues
+        ) {
+          const activeQValue = sample.qValues[sample.actionId];
+          const qValuesTensor = tf.tidy(() =>
+            model.predict(tf.tensor2d([sample.state])),
+          );
+          sample.qValues = qValuesTensor.arraySync()[0];
+          sample.qValues[sample.actionId] = activeQValue;
+          sample.passiveGen = this.iteration;
+        }
+
+        // Update the Q value for the taken action if more iterations
+        // have passed than specified by the `updateActiveQValues`
+        // property in the model metadata.
+        if (
+          isNumber(updateActiveQValues) &&
+          this.iteration - sample.activeGen > updateActiveQValues
+        ) {
+          const nextQValuesTensor = tf.tidy(() =>
+            model.predict(tf.tensor2d([sample.nextState])),
+          );
+          sample.qValues[sample.actionId] =
+            sample.reward +
+            this.config.discountRate *
+              Math.max(...nextQValuesTensor.arraySync()[0]);
+          sample.activeGen = this.iteration;
+        }
+
+        // if (index === 0) {
+        //   console.log(
+        //     'JBDB-updateQValues',
+        //     shouldUpdate,
+        //     'MODEL:',
+        //     model.getId(),
+        //     'ACTION:',
+        //     actionId,
+        //     '\n  OLD:',
+        //     qValues,
+        //     '\n  MEW:',
+        //     updatedQValues,
+        //   );
+        // }
+
+        return sample.qValues;
+      });
 
       // Put the batch into tensors.
       const xTensor = tf.tensor2d(x, [x.length, this.config.inputSize]);
@@ -361,6 +453,7 @@ export class ReinforcementAiTrainer implements AiTrainer<ReinforcementAiParts> {
       nullThrows(this.environmentSet).actions,
     );
     model.setMetadata(this.config.modelMetadata);
+
     return model;
   }
 }

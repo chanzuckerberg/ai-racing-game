@@ -138,6 +138,14 @@ class FrontendAiService<Game extends GameParts<Game>, Ai extends AiParts<Ai>>
     return this.aiGameModule.getAiPlayerModule(playerType);
   }
 
+  async setModelMetadata(modelId: string, metadata: JsonObject) {
+    const model = this.findModelById(modelId);
+    if (model == null) {
+      throw new Error(`Model not found: ${modelId}`);
+    }
+    model.setMetadata(metadata);
+  }
+
   async generateRecording(
     modelId: string,
     scenario: GetPart<Game, 'scenario'>,

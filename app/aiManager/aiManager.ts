@@ -136,8 +136,8 @@ export class AiManager<Game extends GameParts<Game>> {
     editConfigButton.onclick = this.editConfig.bind(this);
     this.trainResetButton = createElem(setupControl, 'button', 'RESTART', {
       tip:
-        'End the current AI session and start a new on. Clears' +
-        ' all models. If you like one, save if first.',
+        'End the current AI training session and start a new one.' +
+        ' Clears all models. If you like one, save if first.',
     });
     this.trainResetButton.onclick = this.restartTraining.bind(this);
 
@@ -442,16 +442,17 @@ export class AiManager<Game extends GameParts<Game>> {
     // Each row will have multiple buttons in the "SAVE" column.
     // See `addModelRow` for details.
     createElem(headerRow, 'th', 'SAVE');
+    createElem(headerRow, 'th', 'EDIT');
     createElem(headerRow, 'th', 'TRAIN', {
       tip: 'Fitness on training scenarios.',
     });
     createElem(headerRow, 'th', 'TEST', {tip: 'Fitness on testing scenarios.'});
-    createElem(headerRow, 'th', 'ID');
     // Different implementations may have different metrics.
     // Add a column for each metric.
     for (const field of this.aiService.getAiEngineInfo().modelMetricKeys) {
       createElem(headerRow, 'th', field.toUpperCase());
     }
+    createElem(headerRow, 'th', 'ID');
     createElem(this.modelTableElem, 'tr', '', {cls: ['hr']});
     // Add a row for each of the "best" models. For example, with a
     // genetic algorithm, these may be the best of each species.
@@ -561,6 +562,16 @@ export class AiManager<Game extends GameParts<Game>> {
       );
     };
 
+    const editElem = createElem(createElem(row, 'td'), 'div', '', {
+      cls: ['horiz_bar', 'compact'],
+    });
+
+    const editMetaButton = createElem(editElem, 'button', 'META', {
+      cls: ['slim_button'],
+      tip: 'Edit the metadata for this AI model.',
+    });
+    editMetaButton.onclick = this.editModelMetadata.bind(this, modelInfo);
+
     createElem(
       row,
       'td',
@@ -571,11 +582,12 @@ export class AiManager<Game extends GameParts<Game>> {
       'td',
       `${this.testedFitness[modelInfo.id]?.toFixed(4) ?? ''}`,
     );
-    createElem(row, 'td', modelInfo.id);
 
     for (const field of this.aiService.getAiEngineInfo().modelMetricKeys) {
       createElem(row, 'td', `${modelInfo.metrics[field].string}`);
     }
+
+    createElem(row, 'td', modelInfo.id);
   }
 
   private disableTrainButton() {
@@ -662,7 +674,11 @@ export class AiManager<Game extends GameParts<Game>> {
     const dialogBody = createElem(null, 'div');
     const textArea = createElem(dialogBody, 'textarea');
     textArea.value = JSON.stringify(this.aiEngineConfig, null, 2);
-    createElem(dialogBody, 'div', 'Changes will take effect after next reset.');
+    createElem(
+      dialogBody,
+      'div',
+      'Changes will take effect after restarting the AI training session.',
+    );
     openDialog(dialogBody, [
       {text: 'CANCEL', onClick: () => {}},
       {
@@ -671,8 +687,31 @@ export class AiManager<Game extends GameParts<Game>> {
           try {
             this.aiEngineConfig = JSON.parse(textArea.value);
             this.trainResetButton.classList.add('button_highlight');
-          } catch {
-            openDialog('Invalid JSON');
+          } catch (e) {
+            openDialog(String(e));
+          }
+        },
+      },
+    ]);
+  }
+
+  private editModelMetadata(modelInfo: ModelInfo) {
+    const dialogBody = createElem(null, 'div');
+    const textArea = createElem(dialogBody, 'textarea');
+    textArea.value = JSON.stringify(modelInfo.metadata, null, 2);
+    openDialog(dialogBody, [
+      {text: 'CANCEL', onClick: () => {}},
+      {
+        text: 'APPLY',
+        onClick: async () => {
+          try {
+            await this.aiService.setModelMetadata(
+              modelInfo.id,
+              JSON.parse(textArea.value),
+            );
+            this.renderStatus();
+          } catch (e) {
+            openDialog(String(e));
           }
         },
       },
@@ -780,7 +819,7 @@ export class AiManager<Game extends GameParts<Game>> {
         createElem(
           playerTypeList,
           'div',
-          'Changes will take effect after next reset.',
+          'Changes will take effect after restarting the AI training session.',
         );
         return playerTypeList;
       },
@@ -806,7 +845,7 @@ export class AiManager<Game extends GameParts<Game>> {
         createElem(
           engineTypeList,
           'div',
-          'Changes will take effect after next reset.',
+          'Changes will take effect after restarting the AI training session.',
         );
         return engineTypeList;
       },

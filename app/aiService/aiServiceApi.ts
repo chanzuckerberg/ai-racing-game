@@ -136,6 +136,11 @@ export interface AiService<Game extends GameParts<Game>> {
   getModelPlayer(modelId: string): AiPlayerApi<Game> | undefined;
 
   /**
+   * Set the metadata for the given model.
+   */
+  setModelMetadata(modelId: string, metadata: JsonObject): Promise<void>;
+
+  /**
    * Generate a recording of button presses for a model playing
    * the the given game scenario. This can be used to play back the
    * game and see what the model does.
