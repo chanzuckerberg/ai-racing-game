@@ -89,7 +89,7 @@ export class AiManager<Game extends GameParts<Game>> {
     this.trainIterationsField.style.width = '4em';
     createElem(trainControl, 'span', 'times with');
     this.trainHeatField = createElem(trainControl, 'input', '', {
-      tip: 'Heat above or below 1 adjusts the rate of change to models.',
+      tip: 'A multiplier to the rate of training/exploration.',
     });
     this.trainHeatField.type = 'number';
     this.trainHeatField.value = '1';
@@ -731,7 +731,10 @@ export class AiManager<Game extends GameParts<Game>> {
   private async testFitness() {
     this.testButton.disabled = true;
     this.testedFitness = await this.aiService.calculateFitness(
-      this.aiService.getBestModels().map(({id}) => id),
+      [
+        ...this.aiService.getBestModels().map(({id}) => id),
+        ...this.additionalModelIds,
+      ],
       this.getScenariosForTest(),
     );
     this.renderStatus();

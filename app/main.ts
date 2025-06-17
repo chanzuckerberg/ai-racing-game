@@ -79,14 +79,14 @@ window.onload = () => {
           cls: ['vert_bar', 'compact'],
         });
         const overviewElem = createElem(gameTypeList, 'div');
-        createElem(overviewElem, 'h1', 'Mixer AI Games');
+        createElem(overviewElem, 'h1', 'MixMatch AI Games');
         createElem(
           overviewElem,
           'p',
-          'Mixer AI is a system of APIs and user interfaces for connecting' +
-            ' various AIs with various games and training the AI to play' +
-            ' the games. This is for learning and exploration. Nothing here' +
-            ' is intended to be used in critical systems.',
+          'MixMatch AI is a system of APIs and user interfaces for' +
+            ' connecting various AIs with various games and training the' +
+            ' AI to play the games. This is for learning and exploration.' +
+            ' Nothing here is intended to be used in critical systems.',
         );
         createElem(overviewElem, 'hr');
         createElem(overviewElem, 'p', 'Select a game to play.');

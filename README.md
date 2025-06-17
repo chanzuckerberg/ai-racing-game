@@ -1,3 +1,5 @@
+# MixMatch AI System
+
 ### Overview
 
 - DriftRacer is a simple against-the-clock racing game.
@@ -7,19 +9,19 @@
 - Challenge yourself to develop/train the best AI!
 - The game is an in-browser javascript app.
   - Being familiar with javascript/typescript helps.
-- A working AI is provided, which is also javascript running in the browser.
-  - You can use/modify that simple AI or do something totally different.
-  - AI expertise is not required, but can certainly give an edge.
+- Two AI systems are provided, which also run in the browser.
+  - You can modify those systems or do something totally different. You can also train AI models without writing any code at all.
+  - AI expertise is not required, but it can help.
 
 ### Development Setup
 
-- This project uses npm, typescript, esbuild, eslint and vscode.
+- A dev env is provided that uses npm, typescript, esbuild, eslint and vscode.
   - Build out/app.html (the entire app is one file) with npm run build or from vscode.
   - Vscode opens the page automatically, or you can open app.html from your file manager or the web browser's file menu. Just entering the local URL into the browser might not work.
-- The provided code uses no web server, but you can integrate one if it helps in developing your AI.
+- The provided code uses no web server, but you could in theory integrate one if it helps develop your AI.
+  - This could be useful if you want to leverage existing AI tools that don't run in the browser.
   - The AiService class is designed with that in mind.
-  - The game engine should be runnable in most any javascript env.
-  - This may be useful if you want to leverage existing AI tools that don't run in the browser.
+  - The game engine should be runnable in most any javascript environment.
 
 ### Example Setup Steps for MacOS
 
@@ -56,32 +58,47 @@ npm run build
 open out/app.html
 ```
 
-# Architecure
+<br>
 
-### The Racing Game
+## Architecure
 
-- `GameManager`: The user interface that controls non-AI elements such as loading/displaying the current game map, playing a recording, and allowing a human to play.
-- `GameMap`: A race track defined as a grid of squares each of which can be drivable space, a barrier, a finish or the start.
-- `GameEngine`: The core game logic that takes a map and maintains game state based on user inputs.
-  - The game runs as a series of "ticks" (like ticks of a clock).
-  - Each tick represents 1/60 of a second (though AI is not constrained to playing in real time).
-  - For each tick, the game takes the pressed buttons as input, runs calculations (e.g. physics), and returns the updated game state.
+### The Game Itself
+
+- `GameManager`: The user interface that manages the game.
+  - Loading/displaying the current game scenario, playing a recording, and allowing a human to play, etc.
+  - Does not know anything about AI, though features like recordings are used by the AI integration.
+- `GameEngine`: A module with everything needed for gameplay.
+  - Environment: The system for running the game– transitioning from one game state to another based on player inputs and game logic (e.g. physics). The game runs as a series of time steps.
+  - Scenario: A level, map or starting state for the game.
+  - State: Represents a moment in time of the game environment (e.g. player position, velocity, etc).
+  - Input: The currently pressed buttons or other inputs from the player.
+- Two games are included.
+  - DriftRacer: A simple racing game where you race on a track defined as a grid of squares (each of which can be drivable space, a barrier, a finish or the starting position).
+  - CartPole: A very simple pole-balancing game traditionally used to demo AI training. This is a good minimalist game for debugging AI issues.
 
 ### AI-Game Integration
 
-- `AiManager`: The user interface that controls AI training and related features.
+- `AiManager`: The user interface that manages AI training and related features.
 - `AiService`: The main API for controlling AI training and related features.
   - Even though the provided AiService implementation runs entirely in the browser, the API is designed so that the core AI features (models, training, etc) could be run on a separate machine and efficiently interacted with via network calls.
-- `AiPlayer`: An adapter between the GameEngine and ML model.
-  - Takes a game state (and an ML model) as input. Returns the buttons to press for the next tick of the game.
-  - Generally works by digesting key information from the game state to pass as an array of numbers to the ML model, and then interpreting the ML output array as the buttons to press. However, the implementation could be anything. It could even ignore the ML model and just have hard-coded logic to play the game.
-  - Can also return a view of the digested game state for rendering to a debug UI.
+- `AiGame`: Exposes the game in a way that's suitable for training AI models.
+  - AiPlayer: A wrapper for a game environment that helps AI play the game.
+    - Given game inputs (e.g. from an AI model), passes those inputs (perhaps with modifications) to the game environment and returns a digested form of the game state.
+    - Depending on the AiPayer, the amount it does could vary greatly. It could give the AI model very little assistance, or it could in theory go so far as to just ignore the AI model and completely play the game itself.
+    - Can also render a view of the digested game state for displaying a debug UI.
+  - AiEnvironment: Implements an interface needed for AI models and training.
+    - Determines the AiPlayer to use based on metadata associated with the AI model.
+    - Provides other things needed by AI training such as the calculated reward.
 
 ### General-Purpose AI
 
-If you have an ML setup you like, you could ignore this and implement your own AiService (and possibly AiPlayer) to interact with your ML system.
+The two AI systems listed below are provided by default. Each one includes an AiModel class and an AiTrainer class. The AI systems and APIs are generic. They just interact with an environment through a defined interface. They don't know they're playing games.
 
-- `AiModel`: An ML model that can take an input array and give an output array.
-  - The provided implementation (BespokeAiModel) is a basic sigmoid-based neural network that can run in the browser.
-- `AiEngine`: An AI trainer that iteratively improves the models.
-  - The provided implementation (BespokeAiEngine) uses a genetic algorithm, and the AiEngine API to some degree reflects that, but other techniques could be implemented with little or no change to the API.
+- `Genetic AI`: A basic neural network and genetic algorithm implemented from scratch.
+  - Works pretty well and trains surprisingly fast given that it's implemented 100% in javascript.
+  - Tends to hit an upper limit in model training that falls short of human-level performance.
+- `Reinforcement AI`: A reinforcement learning implementation that uses TensorFlow.js.
+  - TensorFlow.js is an advanced AI library that can run entirely in the browser.
+  - In theory, reinforcement learning could produce better results that a genetic algorithm, but in practice, something is broken with my implementation. I doesn't seem to learn much and then collapses, even for a very simple game like CartPole.
+
+You could ignore these in-browser AI solutions and implement your own AiService to interact with whatever ML system you like.

@@ -1,0 +1,287 @@
+{
+  "filetype": "mixai",
+  "version": 1,
+  "aiEngine": "genetic",
+  "model": {
+    "id": "m8fwntkze",
+    "metadata": {
+      "playerType": "directed_flip_cull_fsb-2-1-0_f4"
+    },
+    "actionValueRanges": [
+      {
+        "min": -1,
+        "max": 1
+      },
+      {
+        "min": -1,
+        "max": 1
+      }
+    ],
+    "network": {
+      "inputSize": 14,
+      "outputSize": 2,
+      "hiddenLayers": 5,
+      "allNodes": [
+        {
+          "nodeId": 0,
+          "layer": 0,
+          "bias": -22.775281456950317,
+          "incoming": []
+        },
+        {
+          "nodeId": 1,
+          "layer": 0,
+          "bias": 29.388122022813025,
+          "incoming": []
+        },
+        {
+          "nodeId": 2,
+          "layer": 0,
+          "bias": 4.87456866373174,
+          "incoming": []
+        },
+        {
+          "nodeId": 3,
+          "layer": 0,
+          "bias": 35.001512610882486,
+          "incoming": []
+        },
+        {
+          "nodeId": 4,
+          "layer": 0,
+          "bias": 26.130172075121752,
+          "incoming": []
+        },
+        {
+          "nodeId": 5,
+          "layer": 0,
+          "bias": -10.971331395724132,
+          "incoming": []
+        },
+        {
+          "nodeId": 6,
+          "layer": 0,
+          "bias": -8.819919470547957,
+          "incoming": []
+        },
+        {
+          "nodeId": 7,
+          "layer": 0,
+          "bias": -36.870079852797566,
+          "incoming": []
+        },
+        {
+          "nodeId": 8,
+          "layer": 0,
+          "bias": 7.309296659888304,
+          "incoming": []
+        },
+        {
+          "nodeId": 9,
+          "layer": 0,
+          "bias": 11.899294520677557,
+          "incoming": []
+        },
+        {
+          "nodeId": 10,
+          "layer": 0,
+          "bias": 6.054562395574628,
+          "incoming": []
+        },
+        {
+          "nodeId": 11,
+          "layer": 0,
+          "bias": -18.416207815598693,
+          "incoming": []
+        },
+        {
+          "nodeId": 12,
+          "layer": 0,
+          "bias": 6.7203192814011725,
+          "incoming": []
+        },
+        {
+          "nodeId": 13,
+          "layer": 0,
+          "bias": 4.431594281605068,
+          "incoming": []
+        },
+        {
+          "nodeId": 14,
+          "layer": 6,
+          "bias": 22.140908493072224,
+          "incoming": [
+            {
+              "fromId": 18,
+              "toId": 14,
+              "weight": -17.70968448856508
+            },
+            {
+              "fromId": 4,
+              "toId": 14,
+              "weight": -10.653965240006421
+            },
+            {
+              "fromId": 1,
+              "toId": 14,
+              "weight": 10.471023020901551
+            }
+          ]
+        },
+        {
+          "nodeId": 15,
+          "layer": 6,
+          "bias": -2.3015771896061348,
+          "incoming": [
+            {
+              "fromId": 16,
+              "toId": 15,
+              "weight": -43.703015091285906
+            },
+            {
+              "fromId": 20,
+              "toId": 15,
+              "weight": -14.927679810059907
+            },
+            {
+              "fromId": 17,
+              "toId": 15,
+              "weight": 6.546337802517074
+            },
+            {
+              "fromId": 19,
+              "toId": 15,
+              "weight": 2.294227365868508
+            }
+          ]
+        },
+        {
+          "nodeId": 16,
+          "layer": 1,
+          "bias": -5.828788559607355,
+          "incoming": [
+            {
+              "fromId": 2,
+              "toId": 16,
+              "weight": 39.361746953457335
+            }
+          ]
+        },
+        {
+          "nodeId": 17,
+          "layer": 2,
+          "bias": 20.789154354429005,
+          "incoming": [
+            {
+              "fromId": 6,
+              "toId": 17,
+              "weight": -23.079093629941045
+            },
+            {
+              "fromId": 0,
+              "toId": 17,
+              "weight": 10.16055089514022
+            },
+            {
+              "fromId": 3,
+              "toId": 17,
+              "weight": 0.8842760957186431
+            }
+          ]
+        },
+        {
+          "nodeId": 18,
+          "layer": 5,
+          "bias": -15.290487058288225,
+          "incoming": [
+            {
+              "fromId": 9,
+              "toId": 18,
+              "weight": 22.315683429504915
+            }
+          ]
+        },
+        {
+          "nodeId": 19,
+          "layer": 2,
+          "bias": -1.3594183128726345,
+          "incoming": [
+            {
+              "fromId": 11,
+              "toId": 19,
+              "weight": 1.2249977068458868
+            },
+            {
+              "fromId": 21,
+              "toId": 19,
+              "weight": -6.2936233769297445
+            },
+            {
+              "fromId": 16,
+              "toId": 19,
+              "weight": 8.279675044747716
+            },
+            {
+              "fromId": 23,
+              "toId": 19,
+              "weight": 0.15819580013041312
+            },
+            {
+              "fromId": 22,
+              "toId": 19,
+              "weight": -0.5238533971433941
+            }
+          ]
+        },
+        {
+          "nodeId": 20,
+          "layer": 1,
+          "bias": -4.679793417092149,
+          "incoming": [
+            {
+              "fromId": 9,
+              "toId": 20,
+              "weight": 3.94219770501
+            }
+          ]
+        },
+        {
+          "nodeId": 21,
+          "layer": 1,
+          "bias": -0.6265820271330789,
+          "incoming": [
+            {
+              "fromId": 6,
+              "toId": 21,
+              "weight": -16.072265511680786
+            }
+          ]
+        },
+        {
+          "nodeId": 22,
+          "layer": 1,
+          "bias": -6.019956595587498,
+          "incoming": [
+            {
+              "fromId": 12,
+              "toId": 22,
+              "weight": -1.9408672731645469
+            }
+          ]
+        },
+        {
+          "nodeId": 23,
+          "layer": 1,
+          "bias": 2.4087160300587667,
+          "incoming": [
+            {
+              "fromId": 13,
+              "toId": 23,
+              "weight": 4.149744982630432
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

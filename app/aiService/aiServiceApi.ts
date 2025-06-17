@@ -77,7 +77,7 @@ export interface AiService<Game extends GameParts<Game>> {
    * This returns a promise so that the training can be done
    * asynchronously (e.g. on a server).
    *
-   * @param heat How aggressively to scale the training rate.
+   * @param heat A multiplier to the rate of training/exploration.
    * @returns The resulting fitness of each model if available.
    */
   train(heat?: number): Promise<Record<string, number> | null>;

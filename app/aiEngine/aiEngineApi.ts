@@ -69,7 +69,7 @@ export interface AiTrainer<Ai extends AiParts<Ai>> {
    * The caller should set the fitness on the models in the population
    * before calling this.
    *
-   * @param heat how much to scale the changes made to the models
+   * @param heat multiplier to the rate of training/exploration
    * @returns the resulting fitness of each model if available
    */
   evolve(heat?: number): Promise<Record<string, number> | null>;
