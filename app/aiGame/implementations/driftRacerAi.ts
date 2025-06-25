@@ -104,18 +104,33 @@ export function calculateRewardFromGameState(
   );
 }
 
+export const GAME_ACTION_VALUE_RANGES = [
+  {min: -1, max: 1}, // acceleration: -1: brake, 0: coast, 1: accelerate
+  {min: -1, max: 1}, // steering: -1: turn left, 0: none, 1: turn right
+];
+export const GAME_ACTIONS = [1, 0, -1].flatMap((accel) =>
+  [-1, 0, 1].map((turn) => [accel, turn]),
+);
+
 export class AiDriftEnvironmentSet implements AiEnvironmentSet {
-  actions = [1, 0, -1].flatMap((accel) =>
-    [-1, 0, 1].map((turn) => [accel, turn]),
-  );
-  actionValueRanges = [
-    {min: -1, max: 1},
-    {min: -1, max: 1},
-  ];
+  actions = GAME_ACTIONS;
+  actionValueRanges = GAME_ACTION_VALUE_RANGES;
   private envIndex = -1;
   private scenarioScores: number[] = [];
 
   constructor(private scenarios: GetPart<DriftRacerParts, 'scenario'>[]) {}
+
+  getActions(metadata: JsonObject): number[][] {
+    const playerType = getPlayerTypeFromMetadata(metadata);
+    const playerModule = nullThrows(getAiPlayerModule(playerType));
+    return playerModule.actions ?? this.actions;
+  }
+
+  getActionValueRanges(metadata: JsonObject): {min: number; max: number}[] {
+    const playerType = getPlayerTypeFromMetadata(metadata);
+    const playerModule = nullThrows(getAiPlayerModule(playerType));
+    return playerModule.actionValueRanges ?? this.actionValueRanges;
+  }
 
   next() {
     this.envIndex += 1;
@@ -207,9 +222,8 @@ export class AiDriftEnvironment implements AiGameEnvironment<DriftRacerParts> {
   }
 
   async step(action: number[], metadata: JsonObject | undefined) {
-    const gameInputs = [action[0], action[1]] as const;
     const player = this.getAiPlayer(metadata);
-    this.latestActions = await player.step(gameInputs);
+    this.latestActions = await player.step(action);
     const reward = this.unclaimedReward;
     this.unclaimedReward = 0;
     return {

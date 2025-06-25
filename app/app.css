@@ -13,7 +13,7 @@ pre {
 input,
 textarea {
   background: #384048;
-  border: 1px solid #555;
+  border: 1px solid #50545c;
   color: #fff;
   font-size: 0.875rem;
   padding: 0.5rem; /* calc(0.5rem - 1px); */

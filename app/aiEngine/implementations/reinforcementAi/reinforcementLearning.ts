@@ -212,6 +212,7 @@ export class ReinforcementAiTrainer implements AiTrainer<ReinforcementAiParts> {
       const modelMemory = this.produceMemory(model.getId());
       const envSet = nullThrows(this.environmentSet);
       envSet.reset();
+      const actions = envSet.getActions(model.getMetadata());
       model.totalReward = 0;
       let env: AiEnvironment | null;
       while ((env = envSet.next())) {
@@ -224,13 +225,13 @@ export class ReinforcementAiTrainer implements AiTrainer<ReinforcementAiParts> {
         while (!done) {
           const actionId =
             Math.random() < scaledExplorationRate
-              ? Math.floor(Math.random() * envSet.actions.length)
+              ? Math.floor(Math.random() * actions.length)
               : chooseActionFromLogits(
                   lastQValuesTensor,
                   this.config.weightedSelectionHeat * heat,
                 );
           lastQValuesTensor.dispose();
-          const actionComponents = envSet.actions[actionId];
+          const actionComponents = actions[actionId];
           const stepResult = await env.step(
             actionComponents,
             model.getMetadata(),
@@ -290,6 +291,7 @@ export class ReinforcementAiTrainer implements AiTrainer<ReinforcementAiParts> {
 
       const modelMemory = this.produceMemory(model.getId());
       const envSet = nullThrows(this.environmentSet);
+      const actions = envSet.getActions(model.getMetadata());
       const batch = modelMemory.sample(this.config.batchSize);
 
       const x = batch.map(({state}) => state);
@@ -365,7 +367,7 @@ export class ReinforcementAiTrainer implements AiTrainer<ReinforcementAiParts> {
 
       // Put the batch into tensors.
       const xTensor = tf.tensor2d(x, [x.length, this.config.inputSize]);
-      const yTensor = tf.tensor2d(y, [y.length, envSet.actions.length]);
+      const yTensor = tf.tensor2d(y, [y.length, actions.length]);
 
       // In case it's useful for debugging, here reference code
       // for inspecting the weights.
@@ -418,6 +420,9 @@ export class ReinforcementAiTrainer implements AiTrainer<ReinforcementAiParts> {
 
   private createNewModel() {
     const hiddenLayerSizes = this.config.hiddenLayerSizes ?? [];
+    const actions = nullThrows(this.environmentSet).getActions(
+      this.config.modelMetadata,
+    );
 
     const network = tf.sequential();
     hiddenLayerSizes.forEach((hiddenLayerSize, i) => {
@@ -434,7 +439,7 @@ export class ReinforcementAiTrainer implements AiTrainer<ReinforcementAiParts> {
     });
     network.add(
       tf.layers.dense({
-        units: nullThrows(this.environmentSet).actions.length,
+        units: actions.length,
         // useBias seems to default to true anyway, but to be sure...
         useBias: true,
         kernelInitializer: 'glorotNormal',
@@ -448,10 +453,7 @@ export class ReinforcementAiTrainer implements AiTrainer<ReinforcementAiParts> {
       loss: 'meanSquaredError',
     });
 
-    const model = new ReinforcementModel(
-      network,
-      nullThrows(this.environmentSet).actions,
-    );
+    const model = new ReinforcementModel(network, actions);
     model.setMetadata(this.config.modelMetadata);
 
     return model;

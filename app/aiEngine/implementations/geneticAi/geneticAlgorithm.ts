@@ -432,20 +432,15 @@ export class GeneticAiTrainer implements AiTrainer<GeneticAiParts> {
     return Array.from({length: populationSize}, () => this.createNewModel(1));
   }
 
-  private getOutputSize() {
-    return nullThrows(this.environmentSet).actionValueRanges.length;
-  }
-
   private createNewModel(heat: number) {
+    const actionValueRanges = nullThrows(
+      this.environmentSet,
+    ).getActionValueRanges(this.config.modelMetadata);
     const network = new BespokeNeuralNetwork({
       ...this.config,
-      outputSize: this.getOutputSize(),
+      outputSize: actionValueRanges.length,
     });
-    const model = new BespokeModel(
-      network,
-      this.generation,
-      this.environmentSet?.actionValueRanges ?? [],
-    );
+    const model = new BespokeModel(network, this.generation, actionValueRanges);
     model.setMetadata(this.config.modelMetadata);
     // Add some randomness on top of whatever the newly created model
     // has to start. 4 is an arbitrary value.
@@ -542,22 +537,24 @@ export class GeneticAiTrainer implements AiTrainer<GeneticAiParts> {
       model1.network.inputSize,
       model2.network.inputSize,
     );
+    const outputSize = Math.max(
+      model1.actionValueRanges.length,
+      model2.actionValueRanges.length,
+    );
     const inputs = Array.from({length: inputSize}, () => 0);
     let distance = 0;
     for (let inputIndex = 0; inputIndex < inputSize; inputIndex++) {
       inputs[inputIndex] = 1;
       const outputs1 = model1.network.calculateOutputs(inputs);
       const outputs2 = model2.network.calculateOutputs(inputs);
-      for (
-        let outputIndex = 0;
-        outputIndex < this.getOutputSize();
-        outputIndex++
-      ) {
-        distance += Math.abs(outputs1[outputIndex] - outputs2[outputIndex]);
+      for (let outputIndex = 0; outputIndex < outputSize; outputIndex++) {
+        distance += Math.abs(
+          (outputs1[outputIndex] ?? 0) - (outputs2[outputIndex] ?? 0),
+        );
       }
       inputs[inputIndex] = 0;
     }
-    return distance / (inputSize * this.getOutputSize());
+    return distance / (inputSize * outputSize);
   }
 
   /**
@@ -585,7 +582,7 @@ export class BespokeModel implements AiModel {
   constructor(
     public network: BespokeNeuralNetwork,
     public birthGeneration: number,
-    private actionValueRanges: {min: number; max: number}[],
+    public actionValueRanges: {min: number; max: number}[],
   ) {
     this.id = generateId();
     this.peakGeneration = this.birthGeneration;

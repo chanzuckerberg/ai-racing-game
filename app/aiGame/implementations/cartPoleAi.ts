@@ -60,6 +60,18 @@ export class AiCartEnvironmentSet implements AiEnvironmentSet {
 
   constructor(private scenarios: GetPart<CartPoleParts, 'scenario'>[]) {}
 
+  getActions(metadata: JsonObject): number[][] {
+    const playerType = getPlayerTypeFromMetadata(metadata);
+    const playerModule = nullThrows(getAiPlayerModule(playerType));
+    return playerModule.actions ?? this.actions;
+  }
+
+  getActionValueRanges(metadata: JsonObject): {min: number; max: number}[] {
+    const playerType = getPlayerTypeFromMetadata(metadata);
+    const playerModule = nullThrows(getAiPlayerModule(playerType));
+    return playerModule.actionValueRanges ?? this.actionValueRanges;
+  }
+
   next() {
     this.envIndex += 1;
     if (this.envIndex >= this.scenarios.length) {
@@ -145,9 +157,8 @@ export class AiCartEnvironment implements AiGameEnvironment<CartPoleParts> {
   }
 
   async step(action: number[], metadata: JsonObject | undefined) {
-    const gameInputs = action[0];
     const player = this.getAiPlayer(metadata);
-    this.latestActions = await player.step(gameInputs);
+    this.latestActions = await player.step(action);
     const reward = this.unclaimedReward;
     this.unclaimedReward = 0;
     return {

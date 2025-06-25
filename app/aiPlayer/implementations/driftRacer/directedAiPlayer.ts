@@ -147,13 +147,20 @@ export function createAiPlayerModule(
       cull ? '_cull' : ''
     }_fsb-${front}-${side}-${back}_f${frequency}`,
     description:
-      `Directed AI player with${autoFlip ? ' auto-flip,' : ''}` +
-      ` view distance ${front} front, ${side} side, ${back} back,` +
-      ` and update frequency ${frequency}.`,
+      `Directed AI player with` +
+      `${autoFlip ? ' auto-flip,' : ''}` +
+      `${cull ? ' line-of-sight culling,' : ''}` +
+      ` update frequency ${frequency},` +
+      ` and view distances of ${front} front, ${side} side, ${back} back.`,
     wrapEnvironment: (innerEnv: GetPart<DriftRacerParts, 'environment'>) =>
       new DirectedAiPlayer(innerEnv, config),
     digestedStateSize:
       5 + getViewWidth(viewDistances) * getViewHeight(viewDistances),
+    // actions: [0, 1].flatMap((accel) => [0, 1].map((turn) => [accel, turn])),
+    // actionValueRanges: [
+    //   {min: 0, max: 1}, // acceleration
+    //   {min: 0, max: 1}, // steering
+    // ],
   };
 }
 
@@ -187,10 +194,12 @@ export class DirectedAiPlayer implements AiPlayer<DriftRacerParts> {
     return this.gameStateToAiInput().aiInputs;
   }
 
-  async step(action: DriftInput) {
+  async step(action: number[]) {
     const {flip} = this.gameStateToAiInput();
     const adjustedAction = forceValidGameInputs(
-      flip ? ([action[0], -action[1]] as const) : action,
+      flip
+        ? ([action[0], -action[1]] as const)
+        : ([action[0], action[1]] as const),
     );
     let ticksToRun = this.frequency;
     const adjustedActions: DriftInput[] = [];

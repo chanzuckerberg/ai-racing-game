@@ -9,6 +9,22 @@ export type AiPlayerApi<Game extends GameParts<Game>> = {
   description?: string;
   wrapEnvironment: (innerEnv: GetPart<Game, 'environment'>) => AiPlayer<Game>;
   digestedStateSize: number;
+  /**
+   * The list of actions that the AI player can take. Each action
+   * is represented as an array of numbers, where each number
+   * represents a different input to the game engine.
+   *
+   * If this is not provided, then the AI player takes the same
+   * actions as the game environment it is wrapping.
+   */
+  actions?: number[][];
+  /**
+   * The range of values for each of the inputs that define an action.
+   *
+   * If this is not provided, then the AI player takes the same
+   * action value ranges as the game environment it is wrapping.
+   */
+  actionValueRanges?: {min: number; max: number}[];
 };
 
 /**
@@ -20,7 +36,7 @@ export type AiPlayerApi<Game extends GameParts<Game>> = {
  * just have hard-coded logic to play the game.
  */
 export interface AiPlayer<Game extends GameParts<Game>> {
-  step(gameInputs: GetPart<Game, 'input'>): Promise<GetPart<Game, 'input'>[]>;
+  step(gameInputs: readonly number[]): Promise<GetPart<Game, 'input'>[]>;
 
   /**
    * Return a representation of the game state that can be passed to

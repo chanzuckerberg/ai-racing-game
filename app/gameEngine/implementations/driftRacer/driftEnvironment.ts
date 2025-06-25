@@ -17,7 +17,7 @@ import {DriftRacerParts} from '../driftRacerEngine';
 export type DriftInput = readonly [
   // acceleration: -1: brake, 0: coast, 1: accelerate
   number,
-  // rotation: -1: turn left, 0: none, 1: turn right
+  // steering: -1: turn left, 0: none, 1: turn right
   number,
 ];
 

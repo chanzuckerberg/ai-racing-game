@@ -56,12 +56,12 @@ export class PeriodicAiPlayer implements AiPlayer<CartPoleParts> {
     return this.gameStateToAiInput().aiInputs;
   }
 
-  async step(action: CartInput) {
+  async step(action: number[]) {
     let ticksToRun = this.frequency;
     const actions: CartInput[] = [];
     while (ticksToRun > 0) {
-      this.innerEnv.step(action);
-      actions.push(action);
+      this.innerEnv.step(action[0]);
+      actions.push(action[0]);
       ticksToRun -= 1;
     }
     return actions;
