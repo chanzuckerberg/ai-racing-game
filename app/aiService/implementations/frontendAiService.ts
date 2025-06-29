@@ -267,8 +267,6 @@ class FrontendAiService<Game extends GameParts<Game>, Ai extends AiParts<Ai>>
         // Set the player type in the model metadata so it can always
         // be used with the same AI player.
         modelMetadata: {...modelMetadata, playerType: aiPlayerModule.name},
-        // The AI player knows how many inputs it will provide to the model.
-        inputSize: aiPlayerModule.digestedStateSize,
       },
     );
   }

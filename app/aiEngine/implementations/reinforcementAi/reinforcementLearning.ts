@@ -15,7 +15,6 @@ import type {ReinforcementAiParts} from '../reinforcementAiEngine';
 import {ReinforcementModel, chooseActionFromLogits} from './reinforcementModel';
 
 export type ReinforcementConfig = {
-  inputSize: number;
   /**
    * The initial size of each hidden layer.
    */
@@ -100,8 +99,7 @@ export class ReinforcementAiTrainer implements AiTrainer<ReinforcementAiParts> {
 
   constructor(
     private environmentSet: AiEnvironmentSet,
-    config: Partial<ReinforcementConfig> &
-      Pick<ReinforcementConfig, 'inputSize'>,
+    config: Partial<ReinforcementConfig>,
   ) {
     this.config = {...DEFAULT_REINFORCEMENT_CONFIG, ...config};
     this.memory = new Map();
@@ -155,11 +153,7 @@ export class ReinforcementAiTrainer implements AiTrainer<ReinforcementAiParts> {
     this.population.push(model);
   }
 
-  resetFitness() {
-    for (const model of this.population) {
-      model.fitness = undefined;
-    }
-  }
+  resetFitness() {}
 
   async evolve(heat: number = 1) {
     console.log('TensorFlow Memory:', pretty(tf.memory()));
@@ -242,10 +236,9 @@ export class ReinforcementAiTrainer implements AiTrainer<ReinforcementAiParts> {
         }
         lastQValuesTensor.dispose();
       }
-      model.setFitness(envSet.getOverallScore());
     }
     for (let i = 0; i < this.config.batchesPerIteration; i++) {
-      await this.replay();
+      await this.replay(heat);
     }
     return null;
   }
@@ -257,7 +250,7 @@ export class ReinforcementAiTrainer implements AiTrainer<ReinforcementAiParts> {
     return nullThrows(this.memory.get(modelId));
   }
 
-  private async replay() {
+  private async replay(heat: number) {
     for (const model of this.population) {
       await breathe();
 
@@ -338,7 +331,7 @@ export class ReinforcementAiTrainer implements AiTrainer<ReinforcementAiParts> {
       });
 
       // Put the batch into tensors.
-      const xTensor = tf.tensor2d(x, [x.length, this.config.inputSize]);
+      const xTensor = tf.tensor2d(x, [x.length, model.getInputSize()]);
       const yTensor = tf.tensor2d(y, [y.length, actions.length]);
 
       // In case it's useful for debugging, here reference code
@@ -366,6 +359,11 @@ export class ReinforcementAiTrainer implements AiTrainer<ReinforcementAiParts> {
       //     })
       //     .join('');
 
+      if (model.network.optimizer instanceof tf.SGDOptimizer) {
+        model.network.optimizer.setLearningRate(
+          this.config.learningRate * heat,
+        );
+      }
       // Learn the Q(s,a) values given associated discounted rewards
       const h = await model.network.fit(xTensor, yTensor, {
         batchSize: this.config.batchSize,
@@ -395,6 +393,9 @@ export class ReinforcementAiTrainer implements AiTrainer<ReinforcementAiParts> {
     const actions = nullThrows(this.environmentSet).getActions(
       this.config.modelMetadata,
     );
+    const inputSize = nullThrows(this.environmentSet).getVisibleStateSize(
+      this.config.modelMetadata,
+    );
 
     const network = tf.sequential();
     hiddenLayerSizes.forEach((hiddenLayerSize, i) => {
@@ -405,7 +406,7 @@ export class ReinforcementAiTrainer implements AiTrainer<ReinforcementAiParts> {
           useBias: true,
           kernelInitializer: 'glorotNormal',
           // `inputShape` is required only for the first layer.
-          inputShape: i === 0 ? [this.config.inputSize] : undefined,
+          inputShape: i === 0 ? [inputSize] : undefined,
         }),
       );
     });
@@ -415,13 +416,12 @@ export class ReinforcementAiTrainer implements AiTrainer<ReinforcementAiParts> {
         // useBias seems to default to true anyway, but to be sure...
         useBias: true,
         kernelInitializer: 'glorotNormal',
-        inputShape:
-          hiddenLayerSizes.length === 0 ? [this.config.inputSize] : undefined,
+        inputShape: hiddenLayerSizes.length === 0 ? [inputSize] : undefined,
       }),
     );
     network.summary();
     network.compile({
-      optimizer: tf.train.adam(this.config.learningRate),
+      optimizer: tf.train.sgd(this.config.learningRate),
       loss: 'meanSquaredError',
     });
 

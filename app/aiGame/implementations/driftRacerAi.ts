@@ -120,6 +120,12 @@ export class AiDriftEnvironmentSet implements AiEnvironmentSet {
 
   constructor(private scenarios: GetPart<DriftRacerParts, 'scenario'>[]) {}
 
+  getVisibleStateSize(metadata: JsonObject): number {
+    const playerType = getPlayerTypeFromMetadata(metadata);
+    const playerModule = nullThrows(getAiPlayerModule(playerType));
+    return playerModule.digestedStateSize;
+  }
+
   getActions(metadata: JsonObject): number[][] {
     const playerType = getPlayerTypeFromMetadata(metadata);
     const playerModule = nullThrows(getAiPlayerModule(playerType));

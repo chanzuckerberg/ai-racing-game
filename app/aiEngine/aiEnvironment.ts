@@ -38,14 +38,20 @@ export interface AiEnvironmentSet {
    * each number represents a different input to the game engine.
    */
   getActions(metadata: JsonObject | undefined): number[][];
+
   /**
    * Get the range of values for each of the inputs that define an
    * action. This informs how an AI model should scale its outputs.
    */
-
   getActionValueRanges(
     metadata: JsonObject | undefined,
   ): {min: number; max: number}[];
+
+  /**
+   * Get the number of values in the visible state that will be
+   * exposed. This informs the AI model input size.
+   */
+  getVisibleStateSize(metadata: JsonObject | undefined): number;
 
   /**
    * Get the next environment in the set. This is used to iterate

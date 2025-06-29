@@ -16,7 +16,6 @@ import {BespokeModel} from './geneticModel';
  * "Factors" represent a scaling factor. They are generally non-negative.
  */
 export type GeneticConfig = {
-  inputSize: number;
   hiddenLayers: number;
   /**
    * The initial size of each hidden layer.
@@ -170,7 +169,7 @@ export class GeneticAiTrainer implements AiTrainer<GeneticAiParts> {
 
   constructor(
     private environmentSet: AiEnvironmentSet,
-    config: Partial<GeneticConfig> & Pick<GeneticConfig, 'inputSize'>,
+    config: Partial<GeneticConfig>,
   ) {
     this.config = {...DEFAULT_GENETIC_CONFIG, ...config};
     this.population = this.generatePopulation(
@@ -400,8 +399,12 @@ export class GeneticAiTrainer implements AiTrainer<GeneticAiParts> {
     const actionValueRanges = nullThrows(
       this.environmentSet,
     ).getActionValueRanges(this.config.modelMetadata);
+    const inputSize = nullThrows(this.environmentSet).getVisibleStateSize(
+      this.config.modelMetadata,
+    );
     const network = new BespokeNeuralNetwork({
       ...this.config,
+      inputSize,
       outputSize: actionValueRanges.length,
     });
     const model = new BespokeModel(network, this.generation, actionValueRanges);

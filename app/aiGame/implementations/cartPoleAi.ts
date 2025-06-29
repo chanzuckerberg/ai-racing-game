@@ -58,6 +58,12 @@ export class AiCartEnvironmentSet implements AiEnvironmentSet {
 
   constructor(private scenarios: GetPart<CartPoleParts, 'scenario'>[]) {}
 
+  getVisibleStateSize(metadata: JsonObject): number {
+    const playerType = getPlayerTypeFromMetadata(metadata);
+    const playerModule = nullThrows(getAiPlayerModule(playerType));
+    return playerModule.digestedStateSize;
+  }
+
   getActions(metadata: JsonObject): number[][] {
     const playerType = getPlayerTypeFromMetadata(metadata);
     const playerModule = nullThrows(getAiPlayerModule(playerType));

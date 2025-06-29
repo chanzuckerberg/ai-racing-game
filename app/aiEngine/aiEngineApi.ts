@@ -153,7 +153,6 @@ export interface AiModel {
 export type AiTrainerBuilder<Ai extends AiParts<Ai>> = (
   environmentSet: AiEnvironmentSet,
   config: {
-    inputSize: number;
     modelMetadata?: JsonObject | undefined;
   },
 ) => GetPart<Ai, 'trainer'>;

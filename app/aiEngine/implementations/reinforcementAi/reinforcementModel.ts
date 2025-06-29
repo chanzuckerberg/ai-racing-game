@@ -14,7 +14,6 @@ export class ReinforcementModel implements AiModel {
   id: string;
   totalReward: number = 0;
   loss: number = -1;
-  fitness: number | undefined;
   metadata: JsonObject | undefined;
 
   constructor(public network: tf.LayersModel, private actions: number[][]) {
@@ -46,16 +45,13 @@ export class ReinforcementModel implements AiModel {
     this.id = id;
   }
 
-  getFitness() {
-    return this.fitness ?? -Infinity;
-  }
-
-  setFitness(fitness: number) {
-    this.fitness = fitness;
-  }
-
   getSize() {
     return this.network.countParams();
+  }
+
+  getInputSize() {
+    const inputShape = this.network.inputs[0].shape;
+    return nullThrows(inputShape[1]);
   }
 
   async clone() {
