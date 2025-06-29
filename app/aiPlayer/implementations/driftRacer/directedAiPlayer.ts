@@ -1,13 +1,16 @@
-import {
-  forceValidGameInputs,
+import type {
   DriftInput,
   DriftState,
+} from '../../../gameEngine/implementations/driftRacer/driftEnvironment';
+import {
+  forceValidGameInputs,
   getLastSuccessfulOutcome,
 } from '../../../gameEngine/implementations/driftRacer/driftEnvironment';
-import {GetPart} from '../../../utils/miscUtils';
+import type {GetPart} from '../../../utils/miscUtils';
 import {INFINITE_DISTANCE} from '../../../gameEngine/implementations/driftRacer/driftMap';
 import {DriftVehicle} from '../../../gameEngine/implementations/driftRacer/driftVehicle';
-import {coordToIndex, mirrorX, Vec2d} from '../../../utils/mathUtils';
+import type {Vec2d} from '../../../utils/mathUtils';
+import {coordToIndex, mirrorX} from '../../../utils/mathUtils';
 import {
   normalizeModulo,
   floorCoord,
@@ -15,11 +18,9 @@ import {
 } from '../../../utils/mathUtils';
 import {nullThrows} from '../../../utils/typeUtils';
 import {createElem} from '../../../utils/uiUtils';
-import {AiPlayer, AiPlayerApi} from '../../aiPlayerApi';
-import {
-  driftRacerEngineModule,
-  DriftRacerParts,
-} from '../../../gameEngine/implementations/driftRacerEngine';
+import type {AiPlayer, AiPlayerApi} from '../../aiPlayerApi';
+import type {DriftRacerParts} from '../../../gameEngine/implementations/driftRacerEngine';
+import {driftRacerEngineModule} from '../../../gameEngine/implementations/driftRacerEngine';
 
 export type ViewDistances = {front: number; back: number; side: number};
 export type Config = {

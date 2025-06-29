@@ -10,9 +10,9 @@ import {
   vectorLength,
   vectorToRadians,
 } from '../../../utils/mathUtils';
-import {GameEnvironment} from '../../gameEngineApi';
-import {GetPart} from '../../../utils/miscUtils';
-import {DriftRacerParts} from '../driftRacerEngine';
+import type {GameEnvironment} from '../../gameEngineApi';
+import type {GetPart} from '../../../utils/miscUtils';
+import type {DriftRacerParts} from '../driftRacerEngine';
 
 export type DriftInput = readonly [
   // acceleration: -1: brake, 0: coast, 1: accelerate

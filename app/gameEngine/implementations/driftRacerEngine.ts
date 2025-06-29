@@ -1,10 +1,7 @@
-import {GameEnvironment, GameEngineApi} from '../gameEngineApi';
-import {GetPart} from '../../utils/miscUtils';
-import {
-  DriftEnvironment,
-  DriftInput,
-  DriftState,
-} from './driftRacer/driftEnvironment';
+import type {GameEnvironment, GameEngineApi} from '../gameEngineApi';
+import type {GetPart} from '../../utils/miscUtils';
+import type {DriftInput, DriftState} from './driftRacer/driftEnvironment';
+import {DriftEnvironment} from './driftRacer/driftEnvironment';
 import {DriftMap} from './driftRacer/driftMap';
 
 export const driftRacerEngineModule = {

@@ -1,11 +1,11 @@
-import {AiGameApi} from './aiGame/aiGameApi';
+import type {AiGameApi} from './aiGame/aiGameApi';
 import {cartPoleAiModule} from './aiGame/implementations/cartPoleAi';
 import {driftRacerAiModule} from './aiGame/implementations/driftRacerAi';
 import {AiManager} from './aiManager/aiManager';
-import {GameParts} from './gameEngine/gameEngineApi';
-import {CartPoleParts} from './gameEngine/implementations/cartPoleEngine';
-import {DriftRacerParts} from './gameEngine/implementations/driftRacerEngine';
-import {GameManager, GameManagerApi} from './gameManager/gameManagerApi';
+import type {GameParts} from './gameEngine/gameEngineApi';
+import type {CartPoleParts} from './gameEngine/implementations/cartPoleEngine';
+import type {DriftRacerParts} from './gameEngine/implementations/driftRacerEngine';
+import type {GameManager, GameManagerApi} from './gameManager/gameManagerApi';
 import {cartPoleManagerModule} from './gameManager/implementations/cartPoleManager';
 import {driftRacerManagerModule} from './gameManager/implementations/driftRacerManager';
 import {nullThrows} from './utils/typeUtils';

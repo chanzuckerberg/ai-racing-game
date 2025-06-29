@@ -1,4 +1,4 @@
-import {JsonObject} from '../utils/typeUtils';
+import type {JsonObject} from '../utils/typeUtils';
 
 export interface AiEnvironment {
   /**

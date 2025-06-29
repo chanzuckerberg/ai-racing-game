@@ -17,11 +17,11 @@
  * limitations under the License.
  */
 
-import {GetPart} from '../../../utils/miscUtils';
+import type {GetPart} from '../../../utils/miscUtils';
 import {nullThrows} from '../../../utils/typeUtils';
 import {createElem} from '../../../utils/uiUtils';
-import {GameEnvironment, GameScenario} from '../../gameEngineApi';
-import {CartPoleParts} from '../cartPoleEngine';
+import type {GameEnvironment, GameScenario} from '../../gameEngineApi';
+import type {CartPoleParts} from '../cartPoleEngine';
 
 // The duration of one game tick in ms. 20 FPS
 export const TICK_DURATION = 1000 / 20;

@@ -1,11 +1,7 @@
-import {GameEnvironment, GameEngineApi} from '../gameEngineApi';
-import {GetPart} from '../../utils/miscUtils';
-import {
-  CartEnvironment,
-  CartInput,
-  CartState,
-  CartScenario,
-} from './cartPole/cartEnvironment';
+import type {GameEnvironment, GameEngineApi} from '../gameEngineApi';
+import type {GetPart} from '../../utils/miscUtils';
+import type {CartInput, CartState} from './cartPole/cartEnvironment';
+import {CartEnvironment, CartScenario} from './cartPole/cartEnvironment';
 
 export const cartPoleEngineModule = {
   name: 'CartPole',

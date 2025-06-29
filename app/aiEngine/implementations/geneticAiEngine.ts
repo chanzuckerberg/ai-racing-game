@@ -1,13 +1,12 @@
-import {AiEngineApi} from '../aiEngineApi';
+import type {AiEngineApi} from '../aiEngineApi';
 import {
-  BespokeModel,
   createTrainer,
-  createModelFromJson,
   DEFAULT_GENETIC_CONFIG,
   ENGINE_METRIC_KEYS,
   GeneticAiTrainer,
   MODEL_METRIC_KEYS,
 } from './geneticAi/geneticAlgorithm';
+import {BespokeModel, createModelFromJson} from './geneticAi/geneticModel';
 
 /**
  * AI implementation using a bespoke engine, which is written

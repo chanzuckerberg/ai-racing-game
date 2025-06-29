@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
-import {generateId, Timeout} from '../../utils/miscUtils';
+import type {Timeout} from '../../utils/miscUtils';
+import {generateId} from '../../utils/miscUtils';
 import {nullThrows} from '../../utils/typeUtils';
 import {
   createElem,
@@ -8,10 +9,11 @@ import {
   openDialog,
   createFileLoadButton,
 } from '../../utils/uiUtils';
-import {GameListener, GameManager} from '../gameManagerApi';
-import {GetPart} from '../../utils/miscUtils';
-import {ButtonStates, UserInput} from '../../utils/userInput';
-import {GameEngineApi, GameParts} from '../../gameEngine/gameEngineApi';
+import type {GameListener, GameManager} from '../gameManagerApi';
+import type {GetPart} from '../../utils/miscUtils';
+import type {ButtonStates} from '../../utils/userInput';
+import {UserInput} from '../../utils/userInput';
+import type {GameEngineApi, GameParts} from '../../gameEngine/gameEngineApi';
 
 export type PlaybackState<Game extends GameParts<Game>> = {
   recording: GetPart<Game, 'input'>[];

@@ -1,7 +1,7 @@
-import {GetPart} from '../utils/miscUtils';
-import {JsonObject, JsonValue} from '../utils/typeUtils';
-import {AiEnvironmentSet} from './aiEnvironment';
-import {AiTrainingMetrics, AiModelMetrics} from './aiMetrics';
+import type {GetPart} from '../utils/miscUtils';
+import type {JsonObject, JsonValue} from '../utils/typeUtils';
+import type {AiEnvironmentSet} from './aiEnvironment';
+import type {AiTrainingMetrics, AiModelMetrics} from './aiMetrics';
 
 /**
  * An AI engine that provides an implementation for ML models
@@ -9,8 +9,8 @@ import {AiTrainingMetrics, AiModelMetrics} from './aiMetrics';
  */
 export type AiEngineApi<Ai extends AiParts<Ai>> = Readonly<
   {
-    createTrainer: GenericEngineBuilder<Ai>;
-    createModelFromJson: GenericModelBuilder<Ai>;
+    createTrainer: AiTrainerBuilder<Ai>;
+    createModelFromJson: AiModelBuilder<Ai>;
   } & AiEngineInfo
 >;
 
@@ -150,7 +150,7 @@ export interface AiModel {
   getMetadata(): JsonObject | undefined;
 }
 
-export type GenericEngineBuilder<Ai extends AiParts<Ai>> = (
+export type AiTrainerBuilder<Ai extends AiParts<Ai>> = (
   environmentSet: AiEnvironmentSet,
   config: {
     inputSize: number;
@@ -158,6 +158,6 @@ export type GenericEngineBuilder<Ai extends AiParts<Ai>> = (
   },
 ) => GetPart<Ai, 'trainer'>;
 
-export type GenericModelBuilder<Ai extends AiParts<Ai>> = (
+export type AiModelBuilder<Ai extends AiParts<Ai>> = (
   jsonData: unknown,
 ) => Promise<GetPart<Ai, 'model'>>;

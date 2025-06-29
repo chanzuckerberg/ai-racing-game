@@ -1,11 +1,11 @@
-import {
+import type {
   CartInput,
   CartState,
 } from '../../../gameEngine/implementations/cartPole/cartEnvironment';
-import {GetPart} from '../../../utils/miscUtils';
+import type {GetPart} from '../../../utils/miscUtils';
 import {createElem} from '../../../utils/uiUtils';
-import {AiPlayer, AiPlayerApi} from '../../aiPlayerApi';
-import {CartPoleParts} from '../../../gameEngine/implementations/cartPoleEngine';
+import type {AiPlayer, AiPlayerApi} from '../../aiPlayerApi';
+import type {CartPoleParts} from '../../../gameEngine/implementations/cartPoleEngine';
 
 export type Config = {
   /** How many ticks to wait between updating the AI player's actions.

@@ -6,7 +6,8 @@ import {
   assertRecord,
   notNullish,
 } from '../../../utils/typeUtils';
-import {Vec2d, vec2dFromJson} from '../../../utils/mathUtils';
+import type {Vec2d} from '../../../utils/mathUtils';
+import {vec2dFromJson} from '../../../utils/mathUtils';
 import {
   coordToIndex,
   floorCoord,
@@ -14,7 +15,7 @@ import {
   normalizeModulo,
 } from '../../../utils/mathUtils';
 import {createElem} from '../../../utils/uiUtils';
-import {GameScenario} from '../../gameEngineApi';
+import type {GameScenario} from '../../gameEngineApi';
 
 export const CELL_SIZE = 48;
 export const INFINITE_DISTANCE = 9999;

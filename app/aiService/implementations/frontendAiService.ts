@@ -1,19 +1,19 @@
 import {sleep} from '../../utils/miscUtils';
-import {JsonObject} from '../../utils/typeUtils';
+import type {JsonObject} from '../../utils/typeUtils';
 import {nullThrows} from '../../utils/typeUtils';
-import {GameParts} from '../../gameEngine/gameEngineApi';
-import {GetPart} from '../../utils/miscUtils';
+import type {GameParts} from '../../gameEngine/gameEngineApi';
+import type {GetPart} from '../../utils/miscUtils';
 import {reinforcementAiEngineModule} from '../../aiEngine/implementations/reinforcementAiEngine';
 import {geneticAiEngineModule} from '../../aiEngine/implementations/geneticAiEngine';
-import {AiService, AiServiceApi} from '../aiServiceApi';
-import {
+import type {AiService, AiServiceApi} from '../aiServiceApi';
+import type {
   AiTrainer,
   AiEngineApi,
   AiModel,
   AiParts,
 } from '../../aiEngine/aiEngineApi';
-import {AiEnvironment} from '../../aiEngine/aiEnvironment';
-import {AiGameApi} from '../../aiGame/aiGameApi';
+import type {AiEnvironment} from '../../aiEngine/aiEnvironment';
+import type {AiGameApi} from '../../aiGame/aiGameApi';
 
 // To make Typescript typing work better, each entry here is a bundle
 // of things that vary based in the AI engine type. That way, within

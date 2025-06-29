@@ -1,13 +1,15 @@
-import {AiEngineApi} from '../aiEngineApi';
+import type {AiEngineApi} from '../aiEngineApi';
 import {
   createTrainer,
-  createModelFromJson,
   DEFAULT_REINFORCEMENT_CONFIG,
   ENGINE_METRIC_KEYS,
   MODEL_METRIC_KEYS,
   ReinforcementAiTrainer,
-  ReinforcementModel,
 } from './reinforcementAi/reinforcementLearning';
+import {
+  createModelFromJson,
+  ReinforcementModel,
+} from './reinforcementAi/reinforcementModel';
 
 /**
  * AI implementation using a reinforcement learning engine. This is

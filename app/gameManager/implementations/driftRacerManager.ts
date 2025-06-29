@@ -1,16 +1,15 @@
 import {createElem, openDialog} from '../../utils/uiUtils';
+import type {DriftInput} from '../../gameEngine/implementations/driftRacer/driftEnvironment';
 import {
   TICK_DURATION,
   getLastSuccessfulOutcome,
-  DriftInput,
 } from '../../gameEngine/implementations/driftRacer/driftEnvironment';
-import {GameManager, GameManagerApi} from '../gameManagerApi';
-import {
-  driftRacerEngineModule,
-  DriftRacerParts,
-} from '../../gameEngine/implementations/driftRacerEngine';
-import {GetPart} from '../../utils/miscUtils';
-import {ButtonStates, UserInput} from '../../utils/userInput';
+import type {GameManager, GameManagerApi} from '../gameManagerApi';
+import type {DriftRacerParts} from '../../gameEngine/implementations/driftRacerEngine';
+import {driftRacerEngineModule} from '../../gameEngine/implementations/driftRacerEngine';
+import type {GetPart} from '../../utils/miscUtils';
+import type {ButtonStates} from '../../utils/userInput';
+import {UserInput} from '../../utils/userInput';
 import {BaseGameManager} from './baseGameManager';
 
 export class DriftRacerManager

@@ -1,18 +1,16 @@
-import {
-  CartEnvironment,
+import type {
   CartInput,
   CartState,
 } from '../../gameEngine/implementations/cartPole/cartEnvironment';
-import {GetPart} from '../../utils/miscUtils';
-import {AiGameApi, AiGameEnvironment} from '../aiGameApi';
-import {
-  cartPoleEngineModule,
-  CartPoleParts,
-} from '../../gameEngine/implementations/cartPoleEngine';
+import {CartEnvironment} from '../../gameEngine/implementations/cartPole/cartEnvironment';
+import type {GetPart} from '../../utils/miscUtils';
+import type {AiGameApi, AiGameEnvironment} from '../aiGameApi';
+import type {CartPoleParts} from '../../gameEngine/implementations/cartPoleEngine';
+import {cartPoleEngineModule} from '../../gameEngine/implementations/cartPoleEngine';
 import {periodicAiPlayers} from '../../aiPlayer/implementations/cartPole/periodicAiPlayer';
-import {AiPlayerApi} from '../../aiPlayer/aiPlayerApi';
-import {AiEnvironmentSet} from '../../aiEngine/aiEnvironment';
-import {JsonObject} from '../../utils/typeUtils';
+import type {AiPlayerApi} from '../../aiPlayer/aiPlayerApi';
+import type {AiEnvironmentSet} from '../../aiEngine/aiEnvironment';
+import type {JsonObject} from '../../utils/typeUtils';
 import {nullThrows} from '../../utils/typeUtils';
 
 const aiPlayers = [...periodicAiPlayers];

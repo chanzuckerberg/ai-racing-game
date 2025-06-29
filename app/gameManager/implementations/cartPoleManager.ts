@@ -1,17 +1,16 @@
 import {createElem, openDialog} from '../../utils/uiUtils';
+import type {CartInput} from '../../gameEngine/implementations/cartPole/cartEnvironment';
 import {
-  CartInput,
   getRandomState,
   CartScenario,
   TICK_DURATION,
 } from '../../gameEngine/implementations/cartPole/cartEnvironment';
-import {GameManager, GameManagerApi} from '../gameManagerApi';
-import {
-  cartPoleEngineModule,
-  CartPoleParts,
-} from '../../gameEngine/implementations/cartPoleEngine';
-import {GetPart} from '../../utils/miscUtils';
-import {ButtonStates, UserInput} from '../../utils/userInput';
+import type {GameManager, GameManagerApi} from '../gameManagerApi';
+import type {CartPoleParts} from '../../gameEngine/implementations/cartPoleEngine';
+import {cartPoleEngineModule} from '../../gameEngine/implementations/cartPoleEngine';
+import type {GetPart} from '../../utils/miscUtils';
+import type {ButtonStates} from '../../utils/userInput';
+import {UserInput} from '../../utils/userInput';
 import {BaseGameManager} from './baseGameManager';
 
 export class CartPoleManager

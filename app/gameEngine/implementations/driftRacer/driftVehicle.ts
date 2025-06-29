@@ -1,4 +1,4 @@
-import {Vec2d} from '../../../utils/mathUtils';
+import type {Vec2d} from '../../../utils/mathUtils';
 import {degreesToRadians} from '../../../utils/mathUtils';
 import {createElem} from '../../../utils/uiUtils';
 import {CELL_SIZE} from './driftMap';

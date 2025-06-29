@@ -1,5 +1,6 @@
 import {sleep} from '../utils/miscUtils';
-import {JsonObject} from '../utils/typeUtils';
+import type {JsonObject} from '../utils/typeUtils';
+import type {ExpandOneLevel} from '../utils/typeUtils';
 import {
   assertArray,
   assertBoolean,
@@ -7,7 +8,6 @@ import {
   assertParseFloat,
   assertRecord,
   assertString,
-  ExpandOneLevel,
   notNullish,
   nullThrows,
 } from '../utils/typeUtils';
@@ -19,11 +19,11 @@ import {
   openSaveDialog,
 } from '../utils/uiUtils';
 import {aiServiceModule} from '../aiService/implementations/frontendAiService';
-import {AiService, ModelInfo} from '../aiService/aiServiceApi';
-import {GameListener, GameManager} from '../gameManager/gameManagerApi';
-import {AiGameApi} from '../aiGame/aiGameApi';
-import {GetPart} from '../utils/miscUtils';
-import {GameParts} from '../gameEngine/gameEngineApi';
+import type {AiService, ModelInfo} from '../aiService/aiServiceApi';
+import type {GameListener, GameManager} from '../gameManager/gameManagerApi';
+import type {AiGameApi} from '../aiGame/aiGameApi';
+import type {GetPart} from '../utils/miscUtils';
+import type {GameParts} from '../gameEngine/gameEngineApi';
 
 export class AiManager<Game extends GameParts<Game>> {
   private aiService: AiService<Game>;

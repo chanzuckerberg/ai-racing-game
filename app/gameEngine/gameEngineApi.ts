@@ -1,5 +1,5 @@
-import {GetPart} from '../utils/miscUtils';
-import {JsonObject} from '../utils/typeUtils';
+import type {GetPart} from '../utils/miscUtils';
+import type {JsonObject} from '../utils/typeUtils';
 
 // While `Readonly` makes sense here, another reason for having it
 // is just to have the value be something more than a bare object

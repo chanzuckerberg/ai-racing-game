@@ -1,10 +1,10 @@
-import {AiEngineInfo} from '../aiEngine/aiEngineApi';
-import {AiTrainingMetrics, AiModelMetrics} from '../aiEngine/aiMetrics';
-import {AiGameApi} from '../aiGame/aiGameApi';
-import {AiPlayerApi} from '../aiPlayer/aiPlayerApi';
-import {GameParts} from '../gameEngine/gameEngineApi';
-import {GetPart} from '../utils/miscUtils';
-import {JsonObject, JsonValue} from '../utils/typeUtils';
+import type {AiEngineInfo} from '../aiEngine/aiEngineApi';
+import type {AiTrainingMetrics, AiModelMetrics} from '../aiEngine/aiMetrics';
+import type {AiGameApi} from '../aiGame/aiGameApi';
+import type {AiPlayerApi} from '../aiPlayer/aiPlayerApi';
+import type {GameParts} from '../gameEngine/gameEngineApi';
+import type {GetPart} from '../utils/miscUtils';
+import type {JsonObject, JsonValue} from '../utils/typeUtils';
 
 export type AiServiceApi = {
   /**

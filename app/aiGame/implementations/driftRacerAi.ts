@@ -1,19 +1,19 @@
-import {
-  DriftEnvironment,
+import type {
   DriftInput,
   DriftState,
+} from '../../gameEngine/implementations/driftRacer/driftEnvironment';
+import {
+  DriftEnvironment,
   getLastSuccessfulOutcome,
 } from '../../gameEngine/implementations/driftRacer/driftEnvironment';
-import {GetPart} from '../../utils/miscUtils';
-import {AiGameApi, AiGameEnvironment} from '../aiGameApi';
-import {
-  driftRacerEngineModule,
-  DriftRacerParts,
-} from '../../gameEngine/implementations/driftRacerEngine';
+import type {GetPart} from '../../utils/miscUtils';
+import type {AiGameApi, AiGameEnvironment} from '../aiGameApi';
+import type {DriftRacerParts} from '../../gameEngine/implementations/driftRacerEngine';
+import {driftRacerEngineModule} from '../../gameEngine/implementations/driftRacerEngine';
 import {directedAiPlayers} from '../../aiPlayer/implementations/driftRacer/directedAiPlayer';
-import {AiPlayerApi} from '../../aiPlayer/aiPlayerApi';
-import {AiEnvironmentSet} from '../../aiEngine/aiEnvironment';
-import {JsonObject} from '../../utils/typeUtils';
+import type {AiPlayerApi} from '../../aiPlayer/aiPlayerApi';
+import type {AiEnvironmentSet} from '../../aiEngine/aiEnvironment';
+import type {JsonObject} from '../../utils/typeUtils';
 import {nullThrows} from '../../utils/typeUtils';
 
 const aiPlayers = [...directedAiPlayers];

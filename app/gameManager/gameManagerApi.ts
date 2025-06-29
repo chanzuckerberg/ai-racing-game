@@ -1,5 +1,5 @@
-import {GameParts} from '../gameEngine/gameEngineApi';
-import {GetPart} from '../utils/miscUtils';
+import type {GameParts} from '../gameEngine/gameEngineApi';
+import type {GetPart} from '../utils/miscUtils';
 
 export type GameManagerApi<Game extends GameParts<Game>> = Readonly<{
   name: string;

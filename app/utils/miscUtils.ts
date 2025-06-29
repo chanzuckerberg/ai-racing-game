@@ -1,4 +1,5 @@
-import {isObject, ExpandOneLevel} from './typeUtils';
+import type {ExpandOneLevel} from './typeUtils';
+import {isObject} from './typeUtils';
 
 export type Timeout = ReturnType<typeof setTimeout>;
 

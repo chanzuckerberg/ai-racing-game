@@ -1,8 +1,8 @@
-import {AiEnvironmentSet, AiEnvironment} from '../aiEngine/aiEnvironment';
-import {AiPlayerApi} from '../aiPlayer/aiPlayerApi';
-import {GameEngineApi, GameParts} from '../gameEngine/gameEngineApi';
-import {GetPart} from '../utils/miscUtils';
-import {JsonObject} from '../utils/typeUtils';
+import type {AiEnvironmentSet, AiEnvironment} from '../aiEngine/aiEnvironment';
+import type {AiPlayerApi} from '../aiPlayer/aiPlayerApi';
+import type {GameEngineApi, GameParts} from '../gameEngine/gameEngineApi';
+import type {GetPart} from '../utils/miscUtils';
+import type {JsonObject} from '../utils/typeUtils';
 
 export type AiGameApi<Game extends GameParts<Game>> = Readonly<{
   name: string;
