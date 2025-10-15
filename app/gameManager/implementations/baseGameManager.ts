@@ -115,8 +115,9 @@ export class BaseGameManager<
     saveButton.onclick = () =>
       openSaveDialog(
         JSON.stringify({
-          filetype: 'mixmap',
+          fileType: 'mixmap',
           version: 1,
+          gameType: this.gameEngineModule.shortName,
           scenario: this.gameScenario.toJson(),
         }),
         `map-${formatDateTime(new Date())}`,

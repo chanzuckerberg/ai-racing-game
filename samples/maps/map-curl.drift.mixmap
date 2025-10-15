@@ -1,6 +1,7 @@
 {
-  "filetype": "mixmap",
+  "fileType": "mixmap",
   "version": 1,
+  "gameType": "drift",
   "scenario": {
     "width": 12,
     "height": 12,

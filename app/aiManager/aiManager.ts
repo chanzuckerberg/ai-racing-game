@@ -518,8 +518,9 @@ export class AiManager<Game extends GameParts<Game>> {
       const playerType = this.aiService.getModelPlayer(modelInfo.id)?.name;
       openSaveDialog(
         JSON.stringify({
-          filetype: 'mixrec',
+          fileType: 'mixrec',
           version: 1,
+          gameType: this.aiGameModule.getGameEngineModule().shortName,
           playerType,
           scenario: this.gameManager.gameScenario.toJson(),
           recording,
@@ -536,8 +537,9 @@ export class AiManager<Game extends GameParts<Game>> {
     saveOriginalButton.onclick = async () =>
       openSaveDialog(
         JSON.stringify({
-          filetype: 'mixai',
+          fileType: 'mixai',
           version: 1,
+          gameType: this.aiGameModule.getGameEngineModule().shortName,
           aiEngine: this.aiService.getAiEngineInfo().shortName,
           model: await this.aiService.persistModel(modelInfo.id),
         }),
@@ -552,8 +554,9 @@ export class AiManager<Game extends GameParts<Game>> {
     saveCleanButton.onclick = async () => {
       openSaveDialog(
         JSON.stringify({
-          filetype: 'mixai',
+          fileType: 'mixai',
           version: 1,
+          gameType: this.aiGameModule.getGameEngineModule().shortName,
           aiEngine: this.aiService.getAiEngineInfo().shortName,
           model: await this.aiService.persistModel(modelInfo.id, true),
         }),
@@ -788,8 +791,9 @@ export class AiManager<Game extends GameParts<Game>> {
    */
   private saveSetupToJson() {
     return {
-      filetype: 'mixsetup',
+      fileType: 'mixsetup',
       version: 1,
+      gameType: this.aiGameModule.getGameEngineModule().shortName,
       iterations: this.getIterationsSetting(),
       heat: this.getHeatSetting(),
       engineType: this.aiEngineType,

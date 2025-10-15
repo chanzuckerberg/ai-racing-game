@@ -1,6 +1,7 @@
 {
-  "filetype": "mixai",
+  "fileType": "mixai",
   "version": 1,
+  "gameType": "drift",
   "aiEngine": "genetic",
   "model": {
     "id": "m8fwntkze",
