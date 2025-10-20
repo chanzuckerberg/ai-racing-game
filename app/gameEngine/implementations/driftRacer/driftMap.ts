@@ -42,7 +42,7 @@ export class DriftMap implements GameScenario {
   private overlayElem: HTMLElement | undefined;
 
   constructor(public readonly width: number, public readonly height: number) {
-    this.htmlElem = createElem(null, 'div');
+    this.htmlElem = createElem(null, 'div', '', {cls: ['drift_map']});
     this.cells = new Array(width * height)
       .fill(0)
       .map((_, i) => new Cell(indexToCoord(i, width)));
@@ -151,8 +151,13 @@ export class DriftMap implements GameScenario {
   }
 
   private renderCell(mapElem: HTMLElement, rowElem: HTMLElement, cell: Cell) {
+    const isEdgeCell =
+      cell.coord.x === 0 ||
+      cell.coord.y === 0 ||
+      cell.coord.x === this.width - 1 ||
+      cell.coord.y === this.height - 1;
     const cellElem = createElem(rowElem, 'div', '', {
-      cls: ['cell', 'cell_' + cell.content],
+      cls: ['cell', 'cell_' + cell.content, isEdgeCell ? 'cell_edge' : ''],
     });
     cell.setContent = (content: CellContent) => {
       cell.content = content;
@@ -161,6 +166,10 @@ export class DriftMap implements GameScenario {
     this.updateCellElem(cell, cellElem);
 
     cellElem.onclick = (event) => {
+      // Don't allow editing of edge cells.
+      if (isEdgeCell) {
+        return;
+      }
       const oldStartCell = this.getStartCell();
       if (event.shiftKey) {
         this.startPosition = {

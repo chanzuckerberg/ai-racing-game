@@ -102,6 +102,10 @@ td {
   display: none !important;
 }
 
+.pre_wrap {
+  white-space: pre-wrap;
+}
+
 .bg_none {
   background: none;
 }
@@ -200,136 +204,6 @@ td {
 .map,
 .map_view {
   position: relative;
-}
-
-.row {
-  display: flex;
-}
-
-.cell {
-  display: flex;
-  align-items: center;
-  background: #444;
-  border: 1px solid #222;
-  color: #666;
-  height: 46px;
-  justify-content: center;
-  width: 46px;
-}
-
-.cell_empty {
-  background: #aaa;
-  border: 1px solid #999;
-}
-
-.cell_finish {
-  background: #8c8;
-  border: 1px solid #7a7;
-}
-
-.cell_start {
-  background: #acd;
-  border: 1px solid #9bc;
-}
-
-.player {
-  position: absolute;
-  top: 0;
-  left: 0;
-}
-
-.player_part1 {
-  position: absolute;
-  border-width: 0 9px 18px 9px;
-  border-style: solid;
-  border-color: transparent transparent #069 transparent;
-  top: -12px;
-  left: -9px;
-}
-
-.player_part2 {
-  position: absolute;
-  border-width: 0 2px 17px 2px;
-  border-style: solid;
-  border-color: transparent transparent #8db transparent;
-  top: -12px;
-  left: -2px;
-}
-
-.player_crash .player_part1 {
-  border-color: transparent transparent #866 transparent;
-}
-
-.player_crash .player_part2 {
-  border-color: transparent transparent #988 transparent;
-}
-
-.player::after {
-  content: '';
-  visibility: hidden;
-  position: absolute;
-  height: 12px;
-  width: 12px;
-  top: -6px;
-  left: -6px;
-  border-radius: 50%;
-  background-color: #fb0;
-}
-
-.player_crash::after {
-  visibility: visible;
-  height: 48px;
-  width: 48px;
-  top: -24px;
-  left: -24px;
-  background-color: #a43;
-  opacity: 0;
-  transition: 0.3s ease-out, background-color 0.3s linear,
-    opacity 0.15s ease-in 0.15s;
-}
-
-.map_overlay {
-  position: absolute;
-  pointer-events: none;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.map_message {
-  color: #aaa;
-  margin: auto;
-  width: 17rem;
-  padding: 3.5rem 2rem;
-  background: rgba(47, 47, 47, 0.7);
-}
-
-.map_message > * {
-  margin-top: 2rem;
-}
-
-.title {
-  color: #986;
-  font-size: 2.5rem;
-  text-align: center;
-  margin-top: 0;
-  margin-bottom: 3.5rem;
-}
-
-.title_name {
-  display: inline-block;
-  font-style: italic;
-  transform: scaleY(1.1);
-}
-
-.title_dart {
-  display: inline-block;
-  transform: scaleX(0.8) scaleY(1.1) translateY(0.05em);
-  margin-left: 0.125em;
 }
 
 .game_button_state_row {

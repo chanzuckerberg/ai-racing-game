@@ -16,6 +16,13 @@ export function createElem<K extends keyof HTMLElementTagNameMap>(
   return child;
 }
 
+export function createPreWrapElem(
+  text: string,
+  parent: HTMLElement | null = null,
+) {
+  return createElem(parent, 'div', text, {cls: ['pre_wrap']});
+}
+
 export function openDialog(
   content: Node | string | ((close: () => void) => Node | string),
   buttonCallbacks?:

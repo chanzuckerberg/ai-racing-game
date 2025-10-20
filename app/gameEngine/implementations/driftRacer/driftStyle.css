@@ -1,0 +1,144 @@
+.drift_map .row {
+  display: flex;
+}
+
+.drift_map .cell {
+  display: flex;
+  align-items: center;
+  background: #444;
+  border: 1px solid #222;
+  color: #666;
+  height: 46px;
+  justify-content: center;
+  width: 46px;
+}
+
+.drift_map .cell {
+  position: relative;
+}
+
+.map .drift_map .cell_edge::after {
+  content: '';
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  right: 4px;
+  bottom: 4px;
+  border: 1px solid #222;
+  pointer-events: none;
+}
+
+.drift_map .cell_empty {
+  background: #aaa;
+  border: 1px solid #999;
+}
+
+.drift_map .cell_finish {
+  background: #8c8;
+  border: 1px solid #7a7;
+}
+
+.drift_map .cell_start {
+  background: #acd;
+  border: 1px solid #9bc;
+}
+
+.drift_map .player {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.drift_map .player_part1 {
+  position: absolute;
+  border-width: 0 9px 18px 9px;
+  border-style: solid;
+  border-color: transparent transparent #069 transparent;
+  top: -12px;
+  left: -9px;
+}
+
+.drift_map .player_part2 {
+  position: absolute;
+  border-width: 0 2px 17px 2px;
+  border-style: solid;
+  border-color: transparent transparent #8db transparent;
+  top: -12px;
+  left: -2px;
+}
+
+.drift_map .player_crash .player_part1 {
+  border-color: transparent transparent #866 transparent;
+}
+
+.drift_map .player_crash .player_part2 {
+  border-color: transparent transparent #988 transparent;
+}
+
+.drift_map .player::after {
+  content: '';
+  visibility: hidden;
+  position: absolute;
+  height: 12px;
+  width: 12px;
+  top: -6px;
+  left: -6px;
+  border-radius: 50%;
+  background-color: #fb0;
+}
+
+.drift_map .player_crash::after {
+  visibility: visible;
+  height: 48px;
+  width: 48px;
+  top: -24px;
+  left: -24px;
+  background-color: #a43;
+  opacity: 0;
+  transition: 0.3s ease-out, background-color 0.3s linear,
+    opacity 0.15s ease-in 0.15s;
+}
+
+.drift_map .map_overlay {
+  position: absolute;
+  pointer-events: none;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.drift_map .map_message {
+  color: #aaa;
+  margin: auto;
+  width: 17rem;
+  padding: 3.5rem 2rem;
+  background: rgba(47, 47, 47, 0.7);
+}
+
+.drift_map .map_message > * {
+  margin-top: 2rem;
+}
+
+.drift_map .title {
+  color: #986;
+  font-size: 2.5rem;
+  text-align: center;
+  margin-top: 0;
+  margin-bottom: 3.5rem;
+}
+
+.drift_map .title_name {
+  display: inline-block;
+  font-style: italic;
+  transform: scaleY(1.1);
+}
+
+.drift_map .title_dart {
+  display: inline-block;
+  transform: scaleX(0.8) scaleY(1.1) translateY(0.05em);
+  margin-left: 0.125em;
+}

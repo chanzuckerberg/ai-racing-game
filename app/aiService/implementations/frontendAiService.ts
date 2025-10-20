@@ -1,6 +1,6 @@
 import {sleep} from '../../utils/miscUtils';
 import type {JsonObject} from '../../utils/typeUtils';
-import {nullThrows} from '../../utils/typeUtils';
+import {notNullish, nullThrows} from '../../utils/typeUtils';
 import type {GameParts} from '../../gameEngine/gameEngineApi';
 import type {GetPart} from '../../utils/miscUtils';
 import {reinforcementAiEngineModule} from '../../aiEngine/implementations/reinforcementAiEngine';
@@ -196,9 +196,9 @@ class FrontendAiService<Game extends GameParts<Game>, Ai extends AiParts<Ai>>
     modelIds: string[],
     scenarios: GetPart<Game, 'scenario'>[],
   ) {
-    const models = modelIds.map((modelId) =>
-      nullThrows(this.findModelById(modelId), `Model not found: ${modelId}`),
-    );
+    const models = modelIds
+      .map((modelId) => this.findModelById(modelId))
+      .filter(notNullish);
     return await this.innerCalculateFitness(models, scenarios);
   }
 

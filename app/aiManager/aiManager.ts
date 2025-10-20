@@ -14,6 +14,7 @@ import {
 import {
   createElem,
   createFileLoadButton,
+  createPreWrapElem,
   formatDateTime,
   openDialog,
   openSaveDialog,
@@ -278,8 +279,14 @@ export class AiManager<Game extends GameParts<Game>> {
         this.renderStatus(endTime - startTime);
       } catch (e) {
         console.error('TRAINING ERROR:', e);
-        // @ts-expect-error Caught errors have unknown type.
-        openDialog('Error training model: ' + String(e?.message || pretty(e)));
+        openDialog(
+          createPreWrapElem(
+            'Error training model: ' +
+              // @ts-expect-error Caught errors have unknown type.
+              String(e?.message || pretty(e)) +
+              '\n\nSee console for details.',
+          ),
+        );
         break;
       }
     }
