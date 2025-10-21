@@ -2,6 +2,7 @@
 
 ## Table of Contents
 
+- [Project Status](#project-status)
 - [Code of Conduct](#code-of-conduct)
 - [Getting Started](#getting-started)
   - [Overview](#overview)
@@ -17,6 +18,10 @@
   - [Game UI (DriftRacer)](#game-ui-driftracer)
   - [AI Training UI (Genetic AI)](#ai-training-ui-genetic-ai)
 - [Reporting Security Issues](#reporting-security-issues)
+
+## Project Status
+
+This project is unmaintained. Issues and pull requests may or may not get a response. It is made available for others to download, fork, learn from and experiment with. It is not intended for use in production systems.
 
 ## Code of Conduct
 
@@ -35,10 +40,10 @@ This project adheres to the Contributor Covenant [code of conduct](https://githu
 - The games can be played by a person or an AI.
   - If a person is playing, the game runs at a fixed speed.
   - The AI plays via an API that takes the AI's "keyboard" inputs, runs one game frame, and immediately returns the updated game state, which can be passed back through the AI to produce the inputs for the next frame.
-- Two AI engines are provided, though one of them does not work well.
+- Two AI engines are provided, though one of them is not working well.
   - You can use those engines as-is without writing any code, or you can modify them, or even write/integrate your own AI engine.
   - AI expertise is not required, but it can help.
-  - For more information, see the "General-Purpose AI" section below. You can also take a look at the code, which includes a lot of comments.
+  - For more information, see the [General-Purpose AI](#general-purpose-ai) section below. You can also take a look at the code, which includes a lot of comments.
 
 ### Development Setup
 
@@ -47,7 +52,7 @@ This project adheres to the Contributor Covenant [code of conduct](https://githu
   - Vscode opens the page automatically, or you can open app.html from your file manager or the web browser's file menu. Just entering the local URL into the browser might not work due to browser security restrictions.
 - The provided code uses no web server, but the AiService interface is designed to make it possible to integrate one.
   - This could be useful if you want to leverage existing AI tools that don't run in the browser.
-  - The provided games should work in most any javascript environment.
+  - The provided games should work in most any javascript environment, so it's possible to run them in a fast loop with AI on a server.
 
 ### Example Setup Steps for MacOS
 
