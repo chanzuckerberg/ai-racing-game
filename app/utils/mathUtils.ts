@@ -104,6 +104,11 @@ export function scaleRate(rate: number, scale: number) {
   return scaleInfToOne(scaleOneToInf(rate) * scale);
 }
 
+/**
+ * Generate a random whole number such that repeated calls to this
+ * function will produce values with the given average, which can
+ * be a fractional value and can even be less than 1.
+ */
 export function randomInteger(average: number) {
   const range = 2 * average;
   const i = Math.floor(range);

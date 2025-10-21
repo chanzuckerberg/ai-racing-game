@@ -1,5 +1,29 @@
 # MixMatch AI: A Modular System for Learning and Experimentation
 
+## Table of Contents
+
+- [Code of Conduct](#code-of-conduct)
+- [Getting Started](#getting-started)
+  - [Overview](#overview)
+  - [Development Setup](#development-setup)
+  - [Example Setup Steps for MacOS](#example-setup-steps-for-macos)
+- [Architecure](#architecure)
+  - [The Game Interface](#the-game-interface)
+  - [AI-Game Integration](#ai-game-integration)
+  - [General-Purpose AI](#general-purpose-ai)
+- [Using the App](#using-the-app)
+  - [General Notes and Tips](#general-notes-and-tips)
+  - [Notes and Tips for Genetic AI](#notes-and-tips-for-genetic-ai)
+  - [Game UI (DriftRacer)](#game-ui-driftracer)
+  - [AI Training UI (Genetic AI)](#ai-training-ui-genetic-ai)
+- [Reporting Security Issues](#reporting-security-issues)
+
+## Code of Conduct
+
+This project adheres to the Contributor Covenant [code of conduct](https://github.com/chanzuckerberg/.github/blob/master/CODE_OF_CONDUCT.md). By participating, you are expected to uphold this code. Please report unacceptable behavior to [opensource@chanzuckerberg.com](mailto:opensource@chanzuckerberg.com).
+
+## Getting Started
+
 ### Overview
 
 - MixMatch AI is a system that lets you explore training AI to play games.
@@ -66,7 +90,7 @@ open out/app.html
 
 <img src="docs/diagram.svg" width="1000" alt="architecture diagram">
 
-### The Game Itself
+### The Game Interface
 
 - `GameManager`: The user interface that manages the game.
   - Loading/displaying the current game scenario, playing a recording, and allowing a human to play, etc.
@@ -104,19 +128,22 @@ The two AI engines listed below are included. Each one has an AiModel class and 
 
 You could ignore these in-browser AI solutions (and the associated API definitions) and instead implement your own AiService to interact with whatever ML system you like.
 
+## Using the App
+
 ### General Notes and Tips
 
-- If you want to do a lot of training, don't run the app through vscode. Even if you run without debugging, performance is greatly reduced vs opening out/app.html from command line.
+- If you want to do a lot of training, don't run the app through vscode. Even if you run without debugging, performance may be greatly reduced vs opening out/app.html from command line.
+- You generally need to keep the browser window in the foreground when running training. Otherwise it may pause or run very slowly.
 - If training is running, some actions (like changing settings) won't work until you stop it. Other actions like playing the game, editing scenarios, or caluclating fitness on test scenarios may work but could hit performance issues.
-- AI engine config changes require a full engine restart, which loses all models, so you'll need to save and reload any you want to keep.
+- Some configuration changes (e.g. the AI engine config) require a full engine restart, which loses all models, so you'll need to save and reload any you want to keep. The RESTART button turns orange when you've made a change that may require a restart.
 - The AI Player is important. For DriftRacer, "directed_flip_cull_fsb-2-1-0_f4" works well.
 - Sample model and game map files are available under /samples.
 
 ### Notes and Tips for Genetic AI
 
-- Fitness is a measure of how well a model performs. Each iteration, the AI engine chooses the most fit models in each species, keeps them for the next iteration, and creates/mutates child models.
-  - Reinforcement learning uses reward, which is similar to fitness but is calculated for every step in the environment (and possibly summed).
-  - Reinforcement learning does not create new models. It just updates the models in place.
+- Fitness is an measure of how well a model performs for a given scenario as a whole. Each iteration, the AI engine chooses the most fit models in each species, keeps them for the next iteration, and creates/mutates child models.
+  - In contrast, reinforcement learning uses reward, which is similar to fitness but is calculated for every step in the environment (and possibly summed).
+  - Also, reinforcement learning does not create new models. It just updates the models in place.
 - Stagnation (STAG) is how long it's been since a model or its ancestors had an improvement in fitness. If a species' stagnation is too high (as defined by its best model) it gets removed.
   - When ranking models by fitness, model age and stagnation are tie-breakers, so the newest model wins.
 - While the heat value can be less than 1, if you're using the default config you'll generally want to set it above 1.
@@ -168,3 +195,7 @@ The right half of the UI (shown here) is for managing the AI and training.
     - META: Edit the metadata for this model. The AI engine may use metadata to control some features.
     - TRAIN/TEST: The last fitness score against the training maps and test maps.
     - Metrics (see AiEngine code for details) … SPEC: species ID, POP: species population, SIZE: model size, AGE: model age, STAG: model stagnation.
+
+## Reporting Security Issues
+
+The code in this repository is not for use in production systems. It is just for exploration and learning. That said, if you believe you have found a security issue, please responsibly disclose by contacting us at [security@chanzuckerberg.com](mailto:security@chanzuckerberg.com).
