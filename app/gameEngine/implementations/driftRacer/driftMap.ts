@@ -101,9 +101,6 @@ export class DriftMap implements GameScenario {
 
   renderUi() {
     this.htmlElem.innerHTML = '';
-    if (this.showOverlay) {
-      this.renderOverlay(this.htmlElem);
-    }
     const gridElem = createElem(this.htmlElem, 'div', '', {cls: ['grid']});
     for (let y = 0; y < this.height; y++) {
       const rowElem = createElem(gridElem, 'div', '', {cls: ['row']});
@@ -118,6 +115,9 @@ export class DriftMap implements GameScenario {
           );
         }
       }
+    }
+    if (this.showOverlay) {
+      this.renderOverlay(this.htmlElem);
     }
     return this.htmlElem;
   }
