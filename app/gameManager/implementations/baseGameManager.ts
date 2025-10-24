@@ -145,7 +145,7 @@ export class BaseGameManager<
       cls: ['square_button'],
     });
     this.playbackButton.onclick = () => this.activatePlayback();
-    this.pauseButton = createElem(playbackControls, 'button', '❘ ❘', {
+    this.pauseButton = createElem(playbackControls, 'button', '| |', {
       cls: ['square_button', 'hidden'],
     });
     this.pauseButton.onclick = () => this.pausePlayback();

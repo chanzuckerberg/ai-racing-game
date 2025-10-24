@@ -122,15 +122,15 @@ export class AiManager<Game extends GameParts<Game>> {
         tip: 'Load a file to restore the AI setup-- settings, scenarios, but NOT models.',
       },
     );
-    const saveSetupButton = createElem(setupControl, 'button', 'SAVE SETUP');
+    const saveSetupButton = createElem(setupControl, 'button', 'SAVE SETUP', {
+      tip: 'Save the current AI setup-- settings, scenarios, but NOT models.',
+    });
     saveSetupButton.onclick = () =>
       openSaveDialog(
         JSON.stringify(this.saveSetupToJson()),
         `setup-${formatDateTime(new Date())}`,
         this.aiGameModule.getGameEngineModule().shortName + '.mixsetup',
       );
-    saveSetupButton.title =
-      'Save the current AI setup-- settings, scenarios, but NOT models.';
     const editConfigButton = createElem(setupControl, 'button', 'CONFIG', {
       tip: 'Edit the AI engine configuration.',
     });
